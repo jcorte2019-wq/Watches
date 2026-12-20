@@ -33,9 +33,15 @@ label{font-size:12px;color:var(--mut)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .empty{color:var(--mut);text-align:center;padding:40px 10px}
 </style></head><body>
-<h1>⌚ Mis Relojes</h1>
+<h1>⌚ Mis Relojes <a id="out" style="display:none;float:right;cursor:pointer;color:var(--mut);letter-spacing:0;text-transform:none">Salir</a></h1>
 <nav id="nav"></nav><div id="app"></div><div id="m"><div id="mb"></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+// ====== PEGA AQUÍ TU CONFIG DE FIREBASE (ver pasos en el README) ======
+const FB={apiKey:"AIzaSyAyVhLKRSmr85TzxuUQlTSExm2UILkscaw",authDomain:"relojes-inventario-62ab2.firebaseapp.com",projectId:"relojes-inventario-62ab2",appId:"1:617996744344:web:c571b4603b263a57fd82ed"};
+// =======================================================================
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:2});
@@ -48,7 +54,8 @@ const img=p=>p&&String(p).startsWith('data:image/')?`<img src="${p}" alt="">`:'�
 
 async function init(){
   let db=null,id='me';
-  try{db=await claude.use('db');const u=await claude.use('user');if(u)id=await u.id();}catch(e){}
+  try{if(typeof claude!=='undefined'){db=await claude.use('db');const u=await claude.use('user');if(u)id=await u.id();}}catch(e){}
+  if(!db&&FB.apiKey&&window.firebase)return initFirebase();
   if(db){
     const base='data/users/'+id+'/app/';
     ['watches','sales'].forEach(k=>db.collection(base+k).onSnapshot(sn=>{
@@ -62,6 +69,26 @@ async function init(){
            del:async(k,i)=>{S[k]=S[k].filter(z=>z.id!==i);sv();render()}};
   }
   render();
+}
+let unsubs=[];
+function initFirebase(){
+  firebase.initializeApp(FB);const auth=firebase.auth(),fs=firebase.firestore();
+  auth.onAuthStateChanged(u=>{
+    unsubs.forEach(f=>f());unsubs=[];S.watches=[];S.sales=[];
+    if(!u){store=null;$('#out').style.display='none';render();return fLogin(auth)}
+    close();
+    const ref=fs.collection('users').doc(u.uid);
+    ['watches','sales'].forEach(k=>unsubs.push(ref.collection(k).onSnapshot(sn=>{S[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));render()})));
+    store={set:(k,i,o)=>ref.collection(k).doc(i).set(o),del:(k,i)=>ref.collection(k).doc(i).delete()};
+    $('#out').style.display='inline';$('#out').onclick=()=>auth.signOut();
+    render();
+  });
+}
+function fLogin(auth){
+  modal(`<h1>Iniciar sesión</h1><label>Correo</label><input id="le" type="email" autocomplete="email"><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password"><div id="lerr" class="bad sm" style="margin-bottom:10px"></div><div class="two"><button class="btn" id="lin">Entrar</button><button class="btn g" id="lup">Crear cuenta</button></div>`);
+  const go=f=>async()=>{try{await f($('#le').value.trim(),$('#lp').value)}catch(e){$('#lerr').textContent=e.message}};
+  $('#lin').onclick=go((a,b)=>auth.signInWithEmailAndPassword(a,b));
+  $('#lup').onclick=go((a,b)=>auth.createUserWithEmailAndPassword(a,b));
 }
 const save=(k,i,o)=>{const c=Object.assign({},o);delete c.id;return store.set(k,i,c)};
 
@@ -137,7 +164,7 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;c
 document.addEventListener('change',async e=>{if(e.target.id==='pf'&&e.target.files[0]){photo=await resize(e.target.files[0]);$('#pv').innerHTML=img(photo)}});
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-t],[data-e],[data-add],[data-x],[data-sw],[data-sell],[data-dw],[data-ss],[data-s]');
-  if(e.target.id==='m'){close();return}if(!t)return;const d=t.dataset;
+  if(e.target.id==='m'){if(store)close();return}if(!t)return;const d=t.dataset;
   if(d.t){S.tab=d.t;render()}
   else if(d.add)fWatch();
   else if(d.e)fWatch(d.e);
