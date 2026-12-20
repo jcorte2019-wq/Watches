@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis Relojes">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⌚</text></svg>">
 <title>Mis Relojes</title>
 <style>
 :root{--bg:#0b0b0c;--card:#151517;--line:#26262a;--tx:#ecebe6;--mut:#8b8b91;--ac:#c9a96a;--ok:#7fc99a;--bad:#e07a7a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -20,6 +25,8 @@ nav button.on{color:var(--tx);border-color:var(--ac)}
 .wi{padding:10px 12px}.wi b{display:block;font-weight:500}
 .sm{color:var(--mut);font-size:13px}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.ac{color:var(--ac)}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border:1px solid var(--line);border-radius:20px;color:var(--mut);margin-top:4px}
+.badge.due{color:var(--ac);border-color:var(--ac)}
 .btn{background:var(--ac);color:#111;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
 .btn.g{background:none;color:var(--tx);border:1px solid var(--line)}.btn.d{background:none;color:var(--bad);border:1px solid var(--line)}
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 4px 20px #000a}
@@ -27,6 +34,12 @@ input,select,textarea{width:100%;background:#0f0f11;color:var(--tx);border:1px s
 label{font-size:12px;color:var(--mut)}
 .row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .bar{height:4px;background:var(--line);border-radius:2px;margin-top:6px}.bar i{display:block;height:100%;background:var(--ac);border-radius:2px}
+.chart{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:8px}
+.col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.col i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--ac);min-height:2px}
+.col i.neg{background:var(--bad)}
+.col em{font-style:normal;font-size:11px;margin-bottom:4px;white-space:nowrap}
+.col span{font-size:11px;color:var(--mut);margin-top:6px}
 #m{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:9}
 #m.on{display:flex}
 #mb{background:var(--card);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
@@ -40,24 +53,40 @@ label{font-size:12px;color:var(--mut)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-// ====== PEGA AQUÍ TU CONFIG DE FIREBASE (ver pasos en el README) ======
+// ====== CONFIG DE FIREBASE ======
 const FB={apiKey:"AIzaSyAyVhLKRSmr85TzxuUQlTSExm2UILkscaw",authDomain:"relojes-inventario-62ab2.firebaseapp.com",projectId:"relojes-inventario-62ab2",appId:"1:617996744344:web:c571b4603b263a57fd82ed"};
-// =======================================================================
+// =================================
+const VER='v4';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const m0=n=>'$'+Math.round(Number(n)||0).toLocaleString('en-US');
 const S={watches:[],sales:[],tab:'resumen',q:''};let store=null,photo='';
 const TABS=[['resumen','Resumen'],['inv','Inventario'],['ventas','Ventas'],['clientes','Clientes']];
+const CONDS=['','Nuevo','Usado','Caja y papeles','Solo reloj'],PAYS=['Efectivo','Transferencia','Zelle','Tarjeta','Otro'];
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const W=id=>S.watches.find(w=>w.id===id);
+const SL=id=>S.sales.find(s=>s.id===id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const img=p=>p&&String(p).startsWith('data:image/')?`<img src="${p}" alt="">`:'⌚';
+const sel=(id,list,v)=>`<select id="${id}">${list.map(o=>`<option value="${esc(o)}"${o===v?' selected':''}>${esc(o||'—')}</option>`).join('')}</select>`;
+// ventas: total, pagado, deuda, ganancia (las ventas viejas sin "paid" cuentan como pagadas)
+const tot=s=>(+s.price||0)*(+s.qty||0);
+const paidOf=s=>s.paid==null?tot(s):(+s.paid||0);
+const debt=s=>Math.max(0,tot(s)-paidOf(s));
+const gain=s=>((+s.price||0)-(+s.cost||0))*(+s.qty||0);
+
+try{ // permite instalarla como app en el celular
+  const mf={name:'Mis Relojes',short_name:'Relojes',start_url:location.origin+location.pathname,scope:location.origin+location.pathname.replace(/[^/]*$/,''),display:'standalone',background_color:'#0b0b0c',theme_color:'#0b0b0c'};
+  const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(l);
+}catch(e){}
 
 const setMode=t=>{const e=$('#mode');if(e)e.textContent=t};
 async function init(){
   let db=null,id='me';
   try{if(typeof claude!=='undefined'){db=await claude.use('db');const u=await claude.use('user');if(u)id=await u.id();}}catch(e){}
-  if(!db&&FB.apiKey&&window.firebase){try{return initFirebase()}catch(e){setMode('Error de Firebase: '+e.message)}}else if(!db)setMode('Modo local: '+(!FB.apiKey?'falta la configuración de Firebase':'no cargó Firebase')+' · los datos NO se sincronizan · v3');
+  if(!db&&FB.apiKey&&window.firebase){try{return initFirebase()}catch(e){setMode('Error de Firebase: '+e.message)}}else if(!db)setMode('Modo local: '+(!FB.apiKey?'falta la configuración de Firebase':'no cargó Firebase')+' · los datos NO se sincronizan · '+VER);
   if(db){
     const base='data/users/'+id+'/app/';
     ['watches','sales'].forEach(k=>db.collection(base+k).onSnapshot(sn=>{
@@ -82,7 +111,7 @@ function initFirebase(){
     const ref=fs.collection('users').doc(u.uid);
     ['watches','sales'].forEach(k=>unsubs.push(ref.collection(k).onSnapshot(sn=>{S[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));render()})));
     store={set:(k,i,o)=>ref.collection(k).doc(i).set(o),del:(k,i)=>ref.collection(k).doc(i).delete()};
-    migrate(ref);setMode('Sincronizado en la nube · v3');$('#out').style.display='inline';$('#out').onclick=()=>auth.signOut();
+    migrate(ref);setMode('Sincronizado en la nube · '+VER);$('#out').style.display='inline';$('#out').onclick=()=>auth.signOut();
     render();
   });
 }
@@ -116,10 +145,12 @@ function fLogin(auth){
 }
 const save=(k,i,o)=>{const c=Object.assign({},o);delete c.id;return store.set(k,i,c)};
 
+function monthsBack(n){const d=new Date(),out=[];for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'))}return out}
 function stats(){
-  const rev=S.sales.reduce((a,s)=>a+s.price*s.qty,0),cost=S.sales.reduce((a,s)=>a+s.cost*s.qty,0);
-  return{rev,cost,profit:rev-cost,units:S.sales.reduce((a,s)=>a+s.qty,0),
-    stock:S.watches.reduce((a,w)=>a+(+w.qty||0),0),stockVal:S.watches.reduce((a,w)=>a+(+w.qty||0)*(+w.cost||0),0)};
+  const mo=today().slice(0,7),sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
+  return{rev:sum(S.sales,tot),profit:sum(S.sales,gain),units:sum(S.sales,s=>+s.qty||0),debt:sum(S.sales,debt),
+    monthProfit:sum(S.sales.filter(s=>(s.date||'').startsWith(mo)),gain),
+    stock:sum(S.watches,w=>+w.qty||0),stockVal:sum(S.watches,w=>(+w.qty||0)*(+w.cost||0))};
 }
 function render(){
   $('#nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[1]}</button>`).join('');
@@ -131,45 +162,53 @@ function render(){
 }
 function vResumen(){
   const s=stats(),m=s.rev?Math.round(s.profit/s.rev*100):0;
-  const by={};S.sales.forEach(x=>{by[x.name]=(by[x.name]||0)+x.qty});
+  const by={};S.sales.forEach(x=>{by[x.name]=(by[x.name]||0)+(+x.qty||0)});
   const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5),mx=top.length?top[0][1]:1;
+  const ms=monthsBack(6),pm=ms.map(k=>S.sales.filter(x=>(x.date||'').startsWith(k)).reduce((a,x)=>a+gain(x),0)),mxp=Math.max(1,...pm.map(Math.abs));
   return `<div class="grid">
-  <div class="card"><div class="k">Ganancia</div><div class="v ${s.profit>=0?'ok':'bad'}">${money(s.profit)}</div><div class="sm">Margen ${m}%</div></div>
+  <div class="card"><div class="k">Ganancia total</div><div class="v ${s.profit>=0?'ok':'bad'}">${money(s.profit)}</div><div class="sm">Margen ${m}%</div></div>
   <div class="card"><div class="k">Ventas</div><div class="v">${money(s.rev)}</div><div class="sm">${s.units} vendidos</div></div>
+  <div class="card"><div class="k">Ganancia este mes</div><div class="v ${s.monthProfit>=0?'ok':'bad'}">${money(s.monthProfit)}</div><div class="sm">${MES[new Date().getMonth()]}</div></div>
+  <div class="card"><div class="k">Por cobrar</div><div class="v ${s.debt>0?'ac':''}">${money(s.debt)}</div><div class="sm">${S.sales.filter(x=>debt(x)>0).length} pendientes</div></div>
   <div class="card"><div class="k">En stock</div><div class="v">${s.stock}</div><div class="sm">${S.watches.length} modelos</div></div>
   <div class="card"><div class="k">Valor inventario</div><div class="v">${money(s.stockVal)}</div><div class="sm">a costo</div></div></div>
+  <h1 style="margin-top:22px">Ganancia por mes</h1>
+  <div class="card"><div class="chart">${ms.map((k,i)=>`<div class="col"><em class="${pm[i]<0?'bad':'ok'}">${pm[i]?m0(pm[i]):''}</em><i class="${pm[i]<0?'neg':''}" style="height:${Math.abs(pm[i])/mxp*70}%"></i><span>${MES[+k.slice(5)-1]}</span></div>`).join('')}</div></div>
   <h1 style="margin-top:22px">Más vendidos</h1>
   ${top.length?top.map(t=>`<div style="margin-bottom:12px"><div class="row" style="border:0;padding:0"><span>${esc(t[0])}</span><span class="ac">${t[1]}</span></div><div class="bar"><i style="width:${t[1]/mx*100}%"></i></div></div>`).join(''):'<div class="empty">Aún no hay ventas.</div>'}`;
 }
 function vInv(){
-  const q=S.q.toLowerCase(),l=S.watches.filter(w=>(w.name+' '+w.brand).toLowerCase().includes(q));
-  return `<input id="q" placeholder="Buscar reloj o marca…" value="${esc(S.q)}">
+  const q=S.q.toLowerCase(),l=S.watches.filter(w=>(w.name+' '+w.brand+' '+(w.serial||'')).toLowerCase().includes(q));
+  return `<input id="q" placeholder="Buscar reloj, marca o serie…" value="${esc(S.q)}">
   ${l.length?`<div class="grid">${l.map(w=>{const p=w.price-w.cost;return `<div class="card w" data-e="${esc(w.id)}"><div class="ph">${img(w.photo)}</div><div class="wi"><b>${esc(w.name)}</b><div class="sm">${esc(w.brand)}</div>
   <div style="margin-top:6px">${money(w.price)} <span class="sm ${p>=0?'ok':'bad'}">+${money(p)}</span></div>
-  <div class="sm ${w.qty>0?'':'bad'}">${w.qty>0?w.qty+' en stock':'Agotado'}</div></div></div>`}).join('')}</div>`:'<div class="empty">Sin relojes. Toca + Agregar.</div>'}
+  <div class="sm ${w.qty>0?'':'bad'}">${w.qty>0?w.qty+' en stock':'Agotado'}</div>${w.cond?`<span class="badge">${esc(w.cond)}</span>`:''}</div></div>`}).join('')}</div>`:'<div class="empty">Sin relojes. Toca + Agregar.</div>'}
   <button class="btn fab" data-add="1">+ Agregar</button>`;
 }
 function vVentas(){
-  const l=[...S.sales].sort((a,b)=>b.date.localeCompare(a.date));
-  return l.length?l.map(s=>`<div class="row" data-s="${esc(s.id)}" style="cursor:pointer"><div><b style="font-weight:500">${esc(s.name)}</b><div class="sm">${esc(s.customer)} · ${esc(s.date)}${s.qty>1?' · x'+s.qty:''}</div></div>
-  <div style="text-align:right">${money(s.price*s.qty)}<div class="sm ${s.price>=s.cost?'ok':'bad'}">${money((s.price-s.cost)*s.qty)}</div></div></div>`).join(''):'<div class="empty">Registra una venta desde Inventario → toca un reloj → Vender.</div>';
+  const l=[...S.sales].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return l.length?l.map(s=>`<div class="row" data-s="${esc(s.id)}" style="cursor:pointer"><div><b style="font-weight:500">${esc(s.name)}</b><div class="sm">${esc(s.customer)} · ${esc(s.date)}${s.qty>1?' · x'+s.qty:''}${s.pay?' · '+esc(s.pay):''}</div>${debt(s)>0?`<span class="badge due">Debe ${money(debt(s))}</span>`:''}</div>
+  <div style="text-align:right">${money(tot(s))}<div class="sm ${gain(s)>=0?'ok':'bad'}">${money(gain(s))}</div></div></div>`).join(''):'<div class="empty">Registra una venta desde Inventario → toca un reloj → Vender.</div>';
 }
 function vClientes(){
-  const c={};S.sales.forEach(s=>{const k=s.customer||'Sin nombre',o=c[k]=c[k]||{n:k,t:0,p:0,c:0,d:'',items:[]};o.t+=s.price*s.qty;o.p+=(s.price-s.cost)*s.qty;o.c++;o.items.push(s.name);if(s.date>o.d)o.d=s.date;});
+  const c={};S.sales.forEach(s=>{const k=s.customer||'Sin nombre',o=c[k]=c[k]||{n:k,t:0,p:0,c:0,d:'',debt:0,items:[]};o.t+=tot(s);o.p+=gain(s);o.debt+=debt(s);o.c++;o.items.push(s.name);if((s.date||'')>o.d)o.d=s.date;});
   const l=Object.values(c).sort((a,b)=>b.t-a.t);
-  return l.length?l.map(o=>`<div class="row"><div><b style="font-weight:500">${esc(o.n)}</b><div class="sm">${o.c} compra${o.c>1?'s':''} · última ${esc(o.d)}</div><div class="sm">${esc([...new Set(o.items)].join(', '))}</div></div>
+  return l.length?l.map(o=>`<div class="row"><div><b style="font-weight:500">${esc(o.n)}</b><div class="sm">${o.c} compra${o.c>1?'s':''} · última ${esc(o.d)}</div><div class="sm">${esc([...new Set(o.items)].join(', '))}</div>${o.debt>0?`<span class="badge due">Debe ${money(o.debt)}</span>`:''}</div>
   <div style="text-align:right">${money(o.t)}<div class="sm ok">${money(o.p)}</div></div></div>`).join(''):'<div class="empty">Tus clientes aparecerán al registrar ventas.</div>';
 }
 function modal(h){$('#mb').innerHTML=h;$('#m').classList.add('on')}
 function close(){$('#m').classList.remove('on')}
 function fWatch(id){
-  const w=id?W(id):{name:'',brand:'',cost:'',price:'',qty:1,notes:'',photo:''};photo=w.photo||'';
+  const w=id?W(id):{name:'',brand:'',cost:'',price:'',qty:1,notes:'',photo:'',cond:'',bought:'',supplier:'',serial:''};photo=w.photo||'';
   modal(`<h1>${id?'Editar':'Nuevo'} reloj</h1>
   <div class="ph" id="pv" style="border-radius:10px;margin-bottom:8px;max-height:200px">${img(photo)}</div>
-  <input type="file" id="pf" accept="image/*">
+  <div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px"><input type="file" id="pf" accept="image/*" style="margin:0"><button class="btn g" type="button" data-img="1" style="white-space:nowrap">🔍 Buscar foto</button></div>
+  <div class="sm" style="margin-bottom:12px">«Buscar foto» abre Google Imágenes con la marca y el modelo. Guarda la foto que te guste (mantén el dedo sobre ella, o clic derecho) y súbela aquí.</div>
   <label>Modelo</label><input id="fn" value="${esc(w.name)}">
   <label>Marca</label><input id="fb" value="${esc(w.brand)}">
+  <div class="two"><div><label>Estado</label>${sel('fe',CONDS,w.cond||'')}</div><div><label>Fecha de compra</label><input id="fd" type="date" value="${esc(w.bought||'')}"></div></div>
   <div class="two"><div><label>Costo ($)</label><input id="fc" type="number" inputmode="decimal" value="${esc(w.cost)}"></div><div><label>Precio venta ($)</label><input id="fp" type="number" inputmode="decimal" value="${esc(w.price)}"></div></div>
+  <div class="two"><div><label>Proveedor</label><input id="fv" value="${esc(w.supplier||'')}"></div><div><label>N.º de serie</label><input id="fs" value="${esc(w.serial||'')}"></div></div>
   <label>Cantidad en stock</label><input id="fq" type="number" inputmode="numeric" value="${esc(w.qty)}">
   <label>Notas</label><textarea id="fo" rows="2">${esc(w.notes)}</textarea>
   <div class="two"><button class="btn" data-sw="${esc(id||'')}">Guardar</button><button class="btn g" data-x="1">Cancelar</button></div>
@@ -180,37 +219,82 @@ function fSale(id){
   modal(`<h1>Vender · ${esc(w.name)}</h1>
   <label>Cliente</label><input id="sc" list="cl" placeholder="Nombre"><datalist id="cl">${[...new Set(S.sales.map(s=>s.customer))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   <div class="two"><div><label>Precio ($)</label><input id="sp" type="number" inputmode="decimal" value="${esc(w.price)}"></div><div><label>Cantidad</label><input id="sq" type="number" inputmode="numeric" value="1"></div></div>
-  <label>Fecha</label><input id="sd" type="date" value="${today()}">
+  <div class="two"><div><label>Fecha</label><input id="sd" type="date" value="${today()}"></div><div><label>Método de pago</label>${sel('sm',PAYS,PAYS[0])}</div></div>
+  <label>Pagó hoy ($) — déjalo vacío si pagó todo</label><input id="sg" type="number" inputmode="decimal" placeholder="Pago completo">
   <div class="two"><button class="btn" data-ss="${esc(id)}">Registrar venta</button><button class="btn g" data-x="1">Cancelar</button></div>`);
+}
+function fSaleView(id){
+  const s=SL(id);if(!s)return;const dd=debt(s),ps=s.pays||[];
+  modal(`<h1>${esc(s.name)}</h1>
+  <p class="sm" style="margin:0 0 10px">${esc(s.customer)} · ${esc(s.date)}${s.pay?' · '+esc(s.pay):''}<br>${money(s.price)} x ${s.qty} = ${money(tot(s))} · ganancia ${money(gain(s))}<br>Pagado ${money(paidOf(s))}${dd>0?` · <span class="ac">Debe ${money(dd)}</span>`:''}</p>
+  ${ps.length?`<div class="sm" style="margin-bottom:12px">Pagos: ${ps.map(p=>esc(p.d)+' '+money(p.a)).join(' · ')}</div>`:''}
+  <div class="two">${dd>0?`<button class="btn" data-ab="${esc(id)}">Registrar abono</button>`:''}<button class="btn g" data-ed="${esc(id)}">Editar</button></div>
+  <div class="two" style="margin-top:10px"><button class="btn d" data-ds="${esc(id)}">Eliminar y devolver stock</button><button class="btn g" data-x="1">Cerrar</button></div>`);
+}
+function fAbono(id){
+  const s=SL(id);
+  modal(`<h1>Abono · ${esc(s.customer)}</h1><p class="sm" style="margin:0 0 10px">${esc(s.name)} · debe ${money(debt(s))}</p>
+  <label>Monto ($)</label><input id="aa" type="number" inputmode="decimal" value="${debt(s)}">
+  <label>Fecha</label><input id="ad" type="date" value="${today()}">
+  <div class="two"><button class="btn" data-as="${esc(id)}">Guardar abono</button><button class="btn g" data-v="${esc(id)}">Volver</button></div>`);
+}
+function fSaleEdit(id){
+  const s=SL(id);
+  modal(`<h1>Editar venta</h1><p class="sm" style="margin:0 0 10px">${esc(s.name)}</p>
+  <label>Cliente</label><input id="ec" value="${esc(s.customer)}">
+  <div class="two"><div><label>Precio ($)</label><input id="ep" type="number" inputmode="decimal" value="${esc(s.price)}"></div><div><label>Cantidad</label><input id="eq" type="number" inputmode="numeric" value="${esc(s.qty)}"></div></div>
+  <div class="two"><div><label>Fecha</label><input id="ed" type="date" value="${esc(s.date)}"></div><div><label>Método de pago</label>${sel('em',s.pay&&!PAYS.includes(s.pay)?[s.pay,...PAYS]:PAYS,s.pay||PAYS[0])}</div></div>
+  <div class="two"><button class="btn" data-es="${esc(id)}">Guardar cambios</button><button class="btn g" data-v="${esc(id)}">Volver</button></div>`);
 }
 function resize(f){return new Promise(r=>{const i=new Image();i.onload=()=>{const m=480,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};i.src=URL.createObjectURL(f)})}
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
 document.addEventListener('change',async e=>{if(e.target.id==='pf'&&e.target.files[0]){photo=await resize(e.target.files[0]);$('#pv').innerHTML=img(photo)}});
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-t],[data-e],[data-add],[data-x],[data-sw],[data-sell],[data-dw],[data-ss],[data-s]');
+  const t=e.target.closest('[data-t],[data-e],[data-add],[data-x],[data-sw],[data-sell],[data-dw],[data-ss],[data-s],[data-img],[data-ab],[data-as],[data-ed],[data-es],[data-ds],[data-v]');
   if(e.target.id==='m'){if(store)close();return}if(!t)return;const d=t.dataset;
   if(d.t){S.tab=d.t;render()}
   else if(d.add)fWatch();
   else if(d.e)fWatch(d.e);
   else if(d.x)close();
+  else if(d.img){
+    const q=($('#fb').value+' '+$('#fn').value).trim();
+    if(!q){$('#fn').focus();return}
+    window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q+' watch'),'_blank','noopener');
+  }
   else if(d.sell)fSale(d.sell);
   else if(d.sw!==undefined){
-    const o={name:$('#fn').value.trim(),brand:$('#fb').value.trim(),cost:+$('#fc').value||0,price:+$('#fp').value||0,qty:+$('#fq').value||0,notes:$('#fo').value.trim(),photo};
+    const o={name:$('#fn').value.trim(),brand:$('#fb').value.trim(),cost:+$('#fc').value||0,price:+$('#fp').value||0,qty:+$('#fq').value||0,notes:$('#fo').value.trim(),photo,
+      cond:$('#fe').value,bought:$('#fd').value,supplier:$('#fv').value.trim(),serial:$('#fs').value.trim()};
     if(!o.name){$('#fn').focus();return}
     await save('watches',d.sw||uid(),o);close();
   }else if(d.dw){if(!t.dataset.c){t.dataset.c=1;t.textContent='¿Seguro? Toca otra vez';return}await store.del('watches',d.dw);close()}
   else if(d.ss){
-    const w=W(d.ss),q=Math.max(1,+$('#sq').value||1);
-    await save('sales',uid(),{watchId:w.id,name:w.name,customer:$('#sc').value.trim()||'Sin nombre',price:+$('#sp').value||0,cost:+w.cost||0,qty:q,date:$('#sd').value||today()});
-    await save('watches',w.id,Object.assign({},w,{qty:Math.max(0,(+w.qty||0)-q)}));close();S.tab='ventas';render();
-  }else if(d.s){
-    const s=S.sales.find(z=>z.id===d.s);
-    modal(`<h1>${esc(s.name)}</h1><p class="sm">${esc(s.customer)} · ${esc(s.date)}<br>${money(s.price)} x ${s.qty} · ganancia ${money((s.price-s.cost)*s.qty)}</p>
-    <div class="two"><button class="btn d" data-ds="${esc(s.id)}">Eliminar y devolver stock</button><button class="btn g" data-x="1">Cerrar</button></div>`);
+    const w=W(d.ss),q=Math.max(1,+$('#sq').value||1),p=+$('#sp').value||0,total=p*q,pv=$('#sg').value.trim(),dt=$('#sd').value||today();
+    const paid=pv===''?total:Math.min(total,Math.max(0,+pv||0));
+    await save('sales',uid(),{watchId:w.id,name:w.name,customer:$('#sc').value.trim()||'Sin nombre',price:p,cost:+w.cost||0,qty:q,date:dt,pay:$('#sm').value,paid,pays:paid>0?[{d:dt,a:paid}]:[]});
+    await save('watches',w.id,Object.assign({},W(w.id)||w,{qty:Math.max(0,(+w.qty||0)-q)}));close();S.tab='ventas';render();
+  }
+  else if(d.s)fSaleView(d.s);
+  else if(d.v)fSaleView(d.v);
+  else if(d.ab)fAbono(d.ab);
+  else if(d.as){
+    const s=SL(d.as),a=Math.min(debt(s),+$('#aa').value||0),dt=$('#ad').value||today();
+    if(a<=0){$('#aa').focus();return}
+    await save('sales',s.id,Object.assign({},s,{paid:paidOf(s)+a,pays:[...(s.pays||[]),{d:dt,a}]}));close();
+  }
+  else if(d.ed)fSaleEdit(d.ed);
+  else if(d.es){
+    const s=SL(d.es),q=Math.max(1,+$('#eq').value||1),p=+$('#ep').value||0,newTotal=p*q,wasFull=paidOf(s)>=tot(s);
+    const paid=wasFull?newTotal:Math.min(paidOf(s),newTotal);
+    await save('sales',s.id,Object.assign({},s,{customer:$('#ec').value.trim()||'Sin nombre',price:p,qty:q,date:$('#ed').value||s.date,pay:$('#em').value,paid}));
+    const w=W(s.watchId);if(w&&q!==(+s.qty||0))await save('watches',w.id,Object.assign({},w,{qty:Math.max(0,(+w.qty||0)-(q-(+s.qty||0)))}));
+    close();
+  }
+  else if(d.ds){
+    if(!t.dataset.c){t.dataset.c=1;t.textContent='¿Seguro? Toca otra vez';return}
+    const s=SL(d.ds),w=s&&W(s.watchId);if(!s)return;
+    await store.del('sales',s.id);if(w)await save('watches',w.id,Object.assign({},w,{qty:(+w.qty||0)+(+s.qty||0)}));close();
   }
 });
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-ds]');if(!b)return;
-  const s=S.sales.find(z=>z.id===b.dataset.ds),w=s&&W(s.watchId);
-  await store.del('sales',s.id);if(w)await save('watches',w.id,Object.assign({},w,{qty:(+w.qty||0)+s.qty}));close()});
 init();
 </script></body></html>
