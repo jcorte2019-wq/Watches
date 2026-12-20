@@ -45,8 +45,27 @@ label{font-size:12px;color:var(--mut)}
 #mb{background:var(--card);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .empty{color:var(--mut);text-align:center;padding:40px 10px}
+body.cm #hd,body.cm nav,body.cm #mode{display:none}
+.badge.ok{color:var(--ok);border-color:var(--ok)}
+.cat{padding-bottom:70px}
+.chead{text-align:center;padding:18px 0 14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.cname{font-size:20px;letter-spacing:.3em;text-transform:uppercase;color:var(--ac);font-weight:400}
+.csub{color:var(--mut);font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-top:6px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px;padding-bottom:4px}
+.chip{background:none;border:1px solid var(--line);color:var(--mut);border-radius:20px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip.on{color:#111;background:var(--ac);border-color:var(--ac)}
+.cgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(min-width:600px){.cgrid{grid-template-columns:repeat(3,1fr)}}
+.citem{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer}
+.cph{aspect-ratio:1;background:#101012;display:flex;align-items:center;justify-content:center;color:#3a3a40;font-size:34px}
+.cph img{width:100%;height:100%;object-fit:cover}
+.cinfo{padding:12px 12px 14px}
+.cbrand{color:var(--ac);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.cmodel{font-size:15px;margin-top:3px;font-weight:400}
+.cprice{font-size:18px;margin-top:8px;font-weight:300}
+.clock{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:none;border:0;opacity:.35;font-size:18px;cursor:pointer;padding:8px;color:var(--tx)}
 </style></head><body>
-<h1>⌚ Mis Relojes <a id="out" style="display:none;float:right;cursor:pointer;color:var(--mut);letter-spacing:0;text-transform:none">Salir</a></h1>
+<h1 id="hd">⌚ Mis Relojes <a id="out" style="display:none;float:right;cursor:pointer;color:var(--mut);letter-spacing:0;text-transform:none">Salir</a></h1>
 <nav id="nav"></nav><div id="app"></div><div id="m"><div id="mb"></div></div>
 <div id="mode" class="sm" style="text-align:center;margin-top:28px"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -56,13 +75,15 @@ label{font-size:12px;color:var(--mut)}
 // ====== CONFIG DE FIREBASE ======
 const FB={apiKey:"AIzaSyAyVhLKRSmr85TzxuUQlTSExm2UILkscaw",authDomain:"relojes-inventario-62ab2.firebaseapp.com",projectId:"relojes-inventario-62ab2",appId:"1:617996744344:web:c571b4603b263a57fd82ed"};
 // =================================
-const VER='v4';
+const VER='v5';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const m0=n=>'$'+Math.round(Number(n)||0).toLocaleString('en-US');
-const S={watches:[],sales:[],tab:'resumen',q:''};let store=null,photo='';
-const TABS=[['resumen','Resumen'],['inv','Inventario'],['ventas','Ventas'],['clientes','Clientes']];
+const S={watches:[],sales:[],config:[],tab:'resumen',q:'',cb:'',cm:false};let store=null,photo='';
+try{S.cm=localStorage.getItem('cm')==='1'}catch(e){}
+const CF=()=>S.config.find(c=>c.id==='main')||{};
+const TABS=[['resumen','Resumen'],['inv','Inventario'],['ventas','Ventas'],['clientes','Clientes'],['cat','Catálogo'],['cfg','Ajustes']];
 const CONDS=['','Nuevo','Usado','Caja y papeles','Solo reloj'],PAYS=['Efectivo','Transferencia','Zelle','Tarjeta','Otro'];
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const W=id=>S.watches.find(w=>w.id===id);
@@ -89,7 +110,7 @@ async function init(){
   if(!db&&FB.apiKey&&window.firebase){try{return initFirebase()}catch(e){setMode('Error de Firebase: '+e.message)}}else if(!db)setMode('Modo local: '+(!FB.apiKey?'falta la configuración de Firebase':'no cargó Firebase')+' · los datos NO se sincronizan · '+VER);
   if(db){
     const base='data/users/'+id+'/app/';
-    ['watches','sales'].forEach(k=>db.collection(base+k).onSnapshot(sn=>{
+    ['watches','sales','config'].forEach(k=>db.collection(base+k).onSnapshot(sn=>{
       S[k]=sn.docs.map(d=>Object.assign({id:d.id},typeof d.data==='function'?d.data():d.data));render();
     }));
     store={set:(k,i,o)=>db.collection(base+k).doc(i).set(o),del:(k,i)=>db.collection(base+k).doc(i).delete()};
@@ -105,11 +126,11 @@ let unsubs=[];
 function initFirebase(){
   firebase.initializeApp(FB);const auth=firebase.auth(),fs=firebase.firestore();
   auth.onAuthStateChanged(u=>{
-    unsubs.forEach(f=>f());unsubs=[];S.watches=[];S.sales=[];
+    unsubs.forEach(f=>f());unsubs=[];S.watches=[];S.sales=[];S.config=[];
     if(!u){store=null;$('#out').style.display='none';render();return fLogin(auth)}
     close();
     const ref=fs.collection('users').doc(u.uid);
-    ['watches','sales'].forEach(k=>unsubs.push(ref.collection(k).onSnapshot(sn=>{S[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));render()})));
+    ['watches','sales','config'].forEach(k=>unsubs.push(ref.collection(k).onSnapshot(sn=>{S[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));render()})));
     store={set:(k,i,o)=>ref.collection(k).doc(i).set(o),del:(k,i)=>ref.collection(k).doc(i).delete()};
     migrate(ref);setMode('Sincronizado en la nube · '+VER);$('#out').style.display='inline';$('#out').onclick=()=>auth.signOut();
     render();
@@ -153,11 +174,14 @@ function stats(){
     stock:sum(S.watches,w=>+w.qty||0),stockVal:sum(S.watches,w=>(+w.qty||0)*(+w.cost||0))};
 }
 function render(){
+  document.body.classList.toggle('cm',!!S.cm);
+  if(S.cm){$('#app').innerHTML=vCatalog();return}
   $('#nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[1]}</button>`).join('');
   const a=$('#app');
   if(S.tab==='resumen')a.innerHTML=vResumen();
   else if(S.tab==='inv')a.innerHTML=vInv();
   else if(S.tab==='ventas')a.innerHTML=vVentas();
+  else if(S.tab==='cfg')a.innerHTML=vConfig();
   else a.innerHTML=vClientes();
 }
 function vResumen(){
@@ -196,6 +220,39 @@ function vClientes(){
   return l.length?l.map(o=>`<div class="row"><div><b style="font-weight:500">${esc(o.n)}</b><div class="sm">${o.c} compra${o.c>1?'s':''} · última ${esc(o.d)}</div><div class="sm">${esc([...new Set(o.items)].join(', '))}</div>${o.debt>0?`<span class="badge due">Debe ${money(o.debt)}</span>`:''}</div>
   <div style="text-align:right">${money(o.t)}<div class="sm ok">${money(o.p)}</div></div></div>`).join(''):'<div class="empty">Tus clientes aparecerán al registrar ventas.</div>';
 }
+function vCatalog(){
+  const c=CF(),av=S.watches.filter(w=>(+w.qty||0)>0).sort((a,b)=>(a.brand||'').localeCompare(b.brand||'')||(a.name||'').localeCompare(b.name||''));
+  const brands=[...new Set(av.map(w=>w.brand).filter(Boolean))];
+  if(S.cb&&!brands.includes(S.cb))S.cb='';
+  const l=S.cb?av.filter(w=>w.brand===S.cb):av;
+  return `<div class="cat"><div class="chead"><div class="cname">${esc(c.biz||'Mis Relojes')}</div><div class="csub">Relojes disponibles</div></div>
+  ${brands.length>1?`<div class="chips"><button class="chip ${S.cb?'':'on'}" data-cb="">Todos</button>${brands.map(b=>`<button class="chip ${S.cb===b?'on':''}" data-cb="${esc(b)}">${esc(b)}</button>`).join('')}</div>`:''}
+  ${l.length?`<div class="cgrid">${l.map(w=>`<div class="citem" data-cat="${esc(w.id)}"><div class="cph">${img(w.photo)}</div><div class="cinfo"><div class="cbrand">${esc(w.brand)}</div><div class="cmodel">${esc(w.name)}</div><div class="cprice">${money(w.price)}</div></div></div>`).join('')}</div>`:'<div class="empty">Por ahora no hay relojes disponibles.</div>'}
+  <button class="clock" data-exit="1" aria-label="Salir">🔒</button></div>`;
+}
+function fCat(id){
+  const w=W(id);if(!w)return;const wa=String(CF().wa||'').replace(/\D/g,'');
+  modal(`<div class="ph" style="border-radius:12px;margin-bottom:14px;max-height:340px">${img(w.photo)}</div>
+  <div class="cbrand">${esc(w.brand)}</div><div class="cmodel" style="font-size:20px;margin:2px 0 6px">${esc(w.name)}</div>
+  <div class="cprice" style="font-size:26px;margin-bottom:10px">${money(w.price)}</div>
+  ${w.cond?`<span class="badge">${esc(w.cond)}</span> `:''}<span class="badge ok">Disponible</span>
+  <div class="two" style="margin-top:16px">${wa?`<a class="btn" style="text-align:center;text-decoration:none" href="https://wa.me/${wa}?text=${encodeURIComponent('Hola, me interesa el '+(w.brand+' '+w.name).trim())}" target="_blank" rel="noopener">Me interesa</a>`:''}<button class="btn g" data-x="1">Cerrar</button></div>`);
+}
+function vConfig(){
+  const c=CF();
+  return `<div class="card"><label>Nombre del negocio (se ve en el catálogo)</label><input id="cn" value="${esc(c.biz||'')}" placeholder="Mis Relojes">
+  <label>WhatsApp con código de país, solo números (ej. 15551234567)</label><input id="cw" inputmode="tel" value="${esc(c.wa||'')}" placeholder="Opcional">
+  <label>PIN de 4 dígitos para salir del modo cliente</label><input id="cp" type="password" inputmode="numeric" maxlength="4" placeholder="${c.pin?'Ya tienes uno · déjalo vacío para no cambiarlo':'Ej. 1234'}">
+  <div id="cerr" class="bad sm" style="margin-bottom:10px"></div><button class="btn" data-sc="1">Guardar</button></div>
+  <p class="sm" style="margin-top:14px">Para enseñar relojes a un cliente toca la pestaña <b>Catálogo</b>: verá solo lo disponible y su precio, sin costos ni ganancias.</p>`;
+}
+function setCM(v){S.cm=v;try{v?localStorage.setItem('cm','1'):localStorage.removeItem('cm')}catch(e){}render();window.scrollTo(0,0)}
+function enterClient(){
+  if(!CF().pin){modal(`<h1>PIN para el modo cliente</h1><p class="sm" style="margin:0 0 10px">Crea un PIN de 4 dígitos. Lo necesitarás para salir del modo cliente y volver a tus datos.</p><input id="np" type="password" inputmode="numeric" maxlength="4" placeholder="4 dígitos" autocomplete="off"><div id="perr" class="bad sm" style="margin-bottom:10px"></div><div class="two"><button class="btn" data-pn="1">Guardar y entrar</button><button class="btn g" data-x="1">Cancelar</button></div>`);return}
+  setCM(true);
+}
+function fPin(){modal(`<h1>Salir del modo cliente</h1><input id="xp" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off"><div id="perr" class="bad sm" style="margin-bottom:10px"></div><div class="two"><button class="btn" data-px="1">Salir</button><button class="btn g" data-x="1">Cancelar</button></div><p class="sm" style="margin:14px 0 0;text-align:center"><a data-forgot="1" style="cursor:pointer;color:var(--ac)">Olvidé mi PIN</a></p>`)}
+function fForgot(){modal(`<h1>Recuperar acceso</h1><p class="sm" style="margin:0 0 10px">Escribe tu código de acceso para salir del modo cliente.</p><input id="xc" type="password" autocomplete="off"><div id="perr" class="bad sm" style="margin-bottom:10px"></div><div class="two"><button class="btn" data-fx="1">Verificar</button><button class="btn g" data-x="1">Cancelar</button></div>`)}
 function modal(h){$('#mb').innerHTML=h;$('#m').classList.add('on')}
 function close(){$('#m').classList.remove('on')}
 function fWatch(id){
@@ -250,9 +307,25 @@ function resize(f){return new Promise(r=>{const i=new Image();i.onload=()=>{cons
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
 document.addEventListener('change',async e=>{if(e.target.id==='pf'&&e.target.files[0]){photo=await resize(e.target.files[0]);$('#pv').innerHTML=img(photo)}});
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-t],[data-e],[data-add],[data-x],[data-sw],[data-sell],[data-dw],[data-ss],[data-s],[data-img],[data-ab],[data-as],[data-ed],[data-es],[data-ds],[data-v]');
+  const t=e.target.closest('[data-t],[data-e],[data-add],[data-x],[data-sw],[data-sell],[data-dw],[data-ss],[data-s],[data-img],[data-ab],[data-as],[data-ed],[data-es],[data-ds],[data-v],[data-cat],[data-cb],[data-exit],[data-px],[data-pn],[data-forgot],[data-fx],[data-sc]');
   if(e.target.id==='m'){if(store)close();return}if(!t)return;const d=t.dataset;
-  if(d.t){S.tab=d.t;render()}
+  if(d.t){if(d.t==='cat')enterClient();else{S.tab=d.t;render()}}
+  else if(d.cat)fCat(d.cat);
+  else if(d.cb!==undefined){S.cb=d.cb;render()}
+  else if(d.exit)fPin();
+  else if(d.px){const pin=CF().pin;if(!pin||$('#xp').value.trim()===String(pin)){close();setCM(false)}else{$('#perr').textContent='PIN incorrecto.';$('#xp').value=''}}
+  else if(d.forgot)fForgot();
+  else if(d.fx){
+    let ok=true;
+    try{if(window.firebase&&firebase.apps.length&&firebase.auth().currentUser){const h=await sha('relojes:'+$('#xc').value.trim());ok=firebase.auth().currentUser.email===h.slice(0,24)+'@relojes.app'}}catch(e){ok=false}
+    if(ok){close();setCM(false)}else $('#perr').textContent='Código incorrecto.';
+  }
+  else if(d.pn){const p=$('#np').value.trim();if(!/^\d{4}$/.test(p)){$('#perr').textContent='Escribe 4 números.';return}await save('config','main',Object.assign({},CF(),{pin:p}));close();setCM(true)}
+  else if(d.sc){
+    const p=$('#cp').value.trim();if(p&&!/^\d{4}$/.test(p)){$('#cerr').textContent='El PIN debe tener 4 números.';return}
+    await save('config','main',Object.assign({},CF(),{biz:$('#cn').value.trim(),wa:$('#cw').value.replace(/\D/g,''),pin:p||CF().pin||''}));
+    $('#cerr').className='ok sm';$('#cerr').textContent='Guardado.';
+  }
   else if(d.add)fWatch();
   else if(d.e)fWatch(d.e);
   else if(d.x)close();
