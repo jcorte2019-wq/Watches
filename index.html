@@ -47,6 +47,7 @@ label{font-size:12px;color:var(--mut)}
 .empty{color:var(--mut);text-align:center;padding:40px 10px}
 body.cm #hd,body.cm nav,body.cm #mode{display:none}
 .badge.ok{color:var(--ok);border-color:var(--ok)}
+#busy .card{max-width:340px;width:100%}
 .cat{padding-bottom:70px}
 .chead{text-align:center;padding:18px 0 14px;border-bottom:1px solid var(--line);margin-bottom:16px}
 .cname{font-size:20px;letter-spacing:.3em;text-transform:uppercase;color:var(--ac);font-weight:400}
@@ -68,6 +69,7 @@ body.cm #hd,body.cm nav,body.cm #mode{display:none}
 <h1 id="hd">⌚ Mis Relojes <a id="out" style="display:none;float:right;cursor:pointer;color:var(--mut);letter-spacing:0;text-transform:none">Salir</a></h1>
 <nav id="nav"></nav><div id="app"></div><div id="m"><div id="mb"></div></div>
 <div id="mode" class="sm" style="text-align:center;margin-top:28px"></div>
+<div id="busy" style="display:none;position:fixed;inset:0;background:#000d;z-index:20;align-items:center;justify-content:center;padding:24px;text-align:center"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -75,7 +77,7 @@ body.cm #hd,body.cm nav,body.cm #mode{display:none}
 // ====== CONFIG DE FIREBASE ======
 const FB={apiKey:"AIzaSyAyVhLKRSmr85TzxuUQlTSExm2UILkscaw",authDomain:"relojes-inventario-62ab2.firebaseapp.com",projectId:"relojes-inventario-62ab2",appId:"1:617996744344:web:c571b4603b263a57fd82ed"};
 // =================================
-const VER='v5';
+const VER='v6';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:2});
@@ -85,6 +87,7 @@ try{S.cm=localStorage.getItem('cm')==='1'}catch(e){}
 const CF=()=>S.config.find(c=>c.id==='main')||{};
 const TABS=[['resumen','Resumen'],['inv','Inventario'],['ventas','Ventas'],['clientes','Clientes'],['cat','Catálogo'],['cfg','Ajustes']];
 const CONDS=['','Nuevo','Usado','Caja y papeles','Solo reloj'],PAYS=['Efectivo','Transferencia','Zelle','Tarjeta','Otro'];
+const SPECS=[['ref','Referencia'],['size','Caja'],['dial','Esfera'],['bezel','Bisel'],['mov','Movimiento'],['mat','Material'],['glass','Cristal'],['band','Brazalete']];
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const W=id=>S.watches.find(w=>w.id===id);
 const SL=id=>S.sales.find(s=>s.id===id);
@@ -122,12 +125,12 @@ async function init(){
   }
   render();
 }
-let unsubs=[];
+let unsubs=[],CHG=false;
 function initFirebase(){
   firebase.initializeApp(FB);const auth=firebase.auth(),fs=firebase.firestore();
   auth.onAuthStateChanged(u=>{
     unsubs.forEach(f=>f());unsubs=[];S.watches=[];S.sales=[];S.config=[];
-    if(!u){store=null;$('#out').style.display='none';render();return fLogin(auth)}
+    if(!u){store=null;$('#out').style.display='none';render();if(!CHG)fLogin(auth);return}
     close();
     const ref=fs.collection('users').doc(u.uid);
     ['watches','sales','config'].forEach(k=>unsubs.push(ref.collection(k).onSnapshot(sn=>{S[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));render()})));
@@ -137,6 +140,22 @@ function initFirebase(){
   });
 }
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const busy=h=>{const b=$('#busy');b.innerHTML=h;b.style.display='flex'};
+async function creds(c){const h=await sha('relojes:'+c);return{em:h.slice(0,24)+'@relojes.app',pw:h.slice(24,56)}}
+async function changeCode(oc,nc){
+  const auth=firebase.auth(),fs=firebase.firestore(),o=await creds(oc),n=await creds(nc);
+  if(!auth.currentUser||auth.currentUser.email!==o.em)throw new Error('El código actual no coincide.');
+  const snap={watches:[...S.watches],sales:[...S.sales],config:[...S.config]};
+  let nu;
+  try{nu=(await auth.createUserWithEmailAndPassword(n.em,n.pw)).user}
+  catch(e){if(e.code==='auth/email-already-in-use')throw new Error('Ese código ya está en uso. Elige otro.');throw e}
+  const nref=fs.collection('users').doc(nu.uid);
+  for(const k of Object.keys(snap))await Promise.all(snap[k].map(d=>{const r=Object.assign({},d);delete r.id;return nref.collection(k).doc(d.id).set(r)}));
+  const ou=(await auth.signInWithEmailAndPassword(o.em,o.pw)).user,oref=fs.collection('users').doc(ou.uid);
+  for(const k of ['watches','sales','config']){const q=await oref.collection(k).get();await Promise.all(q.docs.map(d=>d.ref.delete()))}
+  try{await ou.delete()}catch(e){}
+  await auth.signInWithEmailAndPassword(n.em,n.pw);
+}
 async function migrate(ref){
   try{
     const w=JSON.parse(localStorage.getItem('w')||'[]'),v=JSON.parse(localStorage.getItem('s')||'[]');
@@ -147,11 +166,11 @@ async function migrate(ref){
   }catch(e){}
 }
 function fLogin(auth){
-  modal(`<h1>Código de acceso</h1><p class="sm" style="margin:0 0 12px">Escribe tu código. Usa el mismo en todos tus dispositivos para ver el mismo inventario. La primera vez se crea solo.</p><label>Código (mínimo 8 caracteres)</label><input id="lc" type="password" autocomplete="off"><div id="lerr" class="bad sm" style="margin-bottom:10px"></div><button class="btn" id="lin" style="width:100%">Entrar</button>`);
+  modal(`<h1>Código de acceso</h1><p class="sm" style="margin:0 0 12px">Escribe tu código. Usa el mismo en todos tus dispositivos para ver el mismo inventario. La primera vez se crea solo.</p><label>Código de acceso</label><input id="lc" type="password" inputmode="numeric" autocomplete="off"><div id="lerr" class="bad sm" style="margin-bottom:10px"></div><button class="btn" id="lin" style="width:100%">Entrar</button>`);
   const err=m=>{$('#lerr').textContent=m};
   const go=async()=>{
     const c=$('#lc').value.trim();
-    if(c.length<8){err('El código debe tener al menos 8 caracteres.');return}
+    if(c.length<4){err('El código debe tener al menos 4 caracteres.');return}
     err('');$('#lin').disabled=true;
     try{
       const h=await sha('relojes:'+c),em=h.slice(0,24)+'@relojes.app',pw=h.slice(24,56);
@@ -236,6 +255,7 @@ function fCat(id){
   <div class="cbrand">${esc(w.brand)}</div><div class="cmodel" style="font-size:20px;margin:2px 0 6px">${esc(w.name)}</div>
   <div class="cprice" style="font-size:26px;margin-bottom:10px">${money(w.price)}</div>
   ${w.cond?`<span class="badge">${esc(w.cond)}</span> `:''}<span class="badge ok">Disponible</span>
+  ${SPECS.some(([k])=>w[k])?`<div style="margin-top:14px">${SPECS.filter(([k])=>w[k]).map(([k,l])=>`<div class="row" style="padding:8px 0"><span class="sm">${l}</span><span>${esc(w[k])}</span></div>`).join('')}</div>`:''}
   <div class="two" style="margin-top:16px">${wa?`<a class="btn" style="text-align:center;text-decoration:none" href="https://wa.me/${wa}?text=${encodeURIComponent('Hola, me interesa el '+(w.brand+' '+w.name).trim())}" target="_blank" rel="noopener">Me interesa</a>`:''}<button class="btn g" data-x="1">Cerrar</button></div>`);
 }
 function vConfig(){
@@ -244,6 +264,7 @@ function vConfig(){
   <label>WhatsApp con código de país, solo números (ej. 15551234567)</label><input id="cw" inputmode="tel" value="${esc(c.wa||'')}" placeholder="Opcional">
   <label>PIN de 4 dígitos para salir del modo cliente</label><input id="cp" type="password" inputmode="numeric" maxlength="4" placeholder="${c.pin?'Ya tienes uno · déjalo vacío para no cambiarlo':'Ej. 1234'}">
   <div id="cerr" class="bad sm" style="margin-bottom:10px"></div><button class="btn" data-sc="1">Guardar</button></div>
+  ${window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth().currentUser?`<div class="card" style="margin-top:14px"><div class="k" style="margin-bottom:8px">Código de acceso</div><label>Código actual</label><input id="oc" type="password" inputmode="numeric" autocomplete="off"><label>Código nuevo (4 dígitos)</label><input id="nc" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div id="ccerr" class="bad sm" style="margin-bottom:10px"></div><button class="btn" data-cc="1">Cambiar código</button></div>`:''}
   <p class="sm" style="margin-top:14px">Para enseñar relojes a un cliente toca la pestaña <b>Catálogo</b>: verá solo lo disponible y su precio, sin costos ni ganancias.</p>`;
 }
 function setCM(v){S.cm=v;try{v?localStorage.setItem('cm','1'):localStorage.removeItem('cm')}catch(e){}render();window.scrollTo(0,0)}
@@ -266,6 +287,7 @@ function fWatch(id){
   <div class="two"><div><label>Estado</label>${sel('fe',CONDS,w.cond||'')}</div><div><label>Fecha de compra</label><input id="fd" type="date" value="${esc(w.bought||'')}"></div></div>
   <div class="two"><div><label>Costo ($)</label><input id="fc" type="number" inputmode="decimal" value="${esc(w.cost)}"></div><div><label>Precio venta ($)</label><input id="fp" type="number" inputmode="decimal" value="${esc(w.price)}"></div></div>
   <div class="two"><div><label>Proveedor</label><input id="fv" value="${esc(w.supplier||'')}"></div><div><label>N.º de serie</label><input id="fs" value="${esc(w.serial||'')}"></div></div>
+  <details ${SPECS.some(([k])=>w[k])?'open':''} style="margin:0 0 12px"><summary class="sm" style="cursor:pointer;margin-bottom:10px">Especificaciones (opcional)</summary><div class="two">${SPECS.map(([k,l])=>`<div><label>${l}</label><input id="sp_${k}" value="${esc(w[k]||'')}"${k==='size'?' placeholder="40 mm"':''}></div>`).join('')}</div></details>
   <label>Cantidad en stock</label><input id="fq" type="number" inputmode="numeric" value="${esc(w.qty)}">
   <label>Notas</label><textarea id="fo" rows="2">${esc(w.notes)}</textarea>
   <div class="two"><button class="btn" data-sw="${esc(id||'')}">Guardar</button><button class="btn g" data-x="1">Cancelar</button></div>
@@ -307,7 +329,7 @@ function resize(f){return new Promise(r=>{const i=new Image();i.onload=()=>{cons
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
 document.addEventListener('change',async e=>{if(e.target.id==='pf'&&e.target.files[0]){photo=await resize(e.target.files[0]);$('#pv').innerHTML=img(photo)}});
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-t],[data-e],[data-add],[data-x],[data-sw],[data-sell],[data-dw],[data-ss],[data-s],[data-img],[data-ab],[data-as],[data-ed],[data-es],[data-ds],[data-v],[data-cat],[data-cb],[data-exit],[data-px],[data-pn],[data-forgot],[data-fx],[data-sc]');
+  const t=e.target.closest('[data-t],[data-e],[data-add],[data-x],[data-sw],[data-sell],[data-dw],[data-ss],[data-s],[data-img],[data-ab],[data-as],[data-ed],[data-es],[data-ds],[data-v],[data-cat],[data-cb],[data-exit],[data-px],[data-pn],[data-forgot],[data-fx],[data-sc],[data-cc],[data-bd]');
   if(e.target.id==='m'){if(store)close();return}if(!t)return;const d=t.dataset;
   if(d.t){if(d.t==='cat')enterClient();else{S.tab=d.t;render()}}
   else if(d.cat)fCat(d.cat);
@@ -321,6 +343,16 @@ document.addEventListener('click',async e=>{
     if(ok){close();setCM(false)}else $('#perr').textContent='Código incorrecto.';
   }
   else if(d.pn){const p=$('#np').value.trim();if(!/^\d{4}$/.test(p)){$('#perr').textContent='Escribe 4 números.';return}await save('config','main',Object.assign({},CF(),{pin:p}));close();setCM(true)}
+  else if(d.bd)$('#busy').style.display='none';
+  else if(d.cc){
+    const oc=$('#oc').value.trim(),nc=$('#nc').value.trim(),er=$('#ccerr');
+    if(!oc){er.textContent='Escribe tu código actual.';return}
+    if(!/^\d{4}$/.test(nc)){er.textContent='El código nuevo debe tener 4 números.';return}
+    if(oc===nc){er.textContent='El código nuevo debe ser distinto.';return}
+    er.textContent='';busy('<div class="card"><p>Cambiando tu código…</p><p class="sm">No cierres ni recargues la página.</p></div>');CHG=true;
+    try{await changeCode(oc,nc);CHG=false;await new Promise(r=>setTimeout(r,900));busy('<div class="card"><p class="ok">Listo ✔</p><p class="sm">Tu código nuevo ya está activo. Úsalo en tus otros dispositivos.</p><button class="btn" data-bd="1">Aceptar</button></div>')}
+    catch(e){CHG=false;busy('<div class="card"><p class="bad">No se pudo cambiar</p><p class="sm">'+esc(e.message)+'</p><button class="btn" data-bd="1">Aceptar</button></div>')}
+  }
   else if(d.sc){
     const p=$('#cp').value.trim();if(p&&!/^\d{4}$/.test(p)){$('#cerr').textContent='El PIN debe tener 4 números.';return}
     await save('config','main',Object.assign({},CF(),{biz:$('#cn').value.trim(),wa:$('#cw').value.replace(/\D/g,''),pin:p||CF().pin||''}));
@@ -339,6 +371,7 @@ document.addEventListener('click',async e=>{
     const o={name:$('#fn').value.trim(),brand:$('#fb').value.trim(),cost:+$('#fc').value||0,price:+$('#fp').value||0,qty:+$('#fq').value||0,notes:$('#fo').value.trim(),photo,
       cond:$('#fe').value,bought:$('#fd').value,supplier:$('#fv').value.trim(),serial:$('#fs').value.trim()};
     if(!o.name){$('#fn').focus();return}
+    SPECS.forEach(([k])=>{o[k]=$('#sp_'+k).value.trim()});
     await save('watches',d.sw||uid(),o);close();
   }else if(d.dw){if(!t.dataset.c){t.dataset.c=1;t.textContent='¿Seguro? Toca otra vez';return}await store.del('watches',d.dw);close()}
   else if(d.ss){
