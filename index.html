@@ -80,15 +80,37 @@ function initFirebase(){
     const ref=fs.collection('users').doc(u.uid);
     ['watches','sales'].forEach(k=>unsubs.push(ref.collection(k).onSnapshot(sn=>{S[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));render()})));
     store={set:(k,i,o)=>ref.collection(k).doc(i).set(o),del:(k,i)=>ref.collection(k).doc(i).delete()};
-    $('#out').style.display='inline';$('#out').onclick=()=>auth.signOut();
+    migrate(ref);$('#out').style.display='inline';$('#out').onclick=()=>auth.signOut();
     render();
   });
 }
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function migrate(ref){
+  try{
+    const w=JSON.parse(localStorage.getItem('w')||'[]'),v=JSON.parse(localStorage.getItem('s')||'[]');
+    if(!w.length&&!v.length)return;
+    const up=(k,x)=>{const o=Object.assign({},x),id=o.id||uid();delete o.id;return ref.collection(k).doc(id).set(o)};
+    await Promise.all([...w.map(x=>up('watches',x)),...v.map(x=>up('sales',x))]);
+    localStorage.removeItem('w');localStorage.removeItem('s');
+  }catch(e){}
+}
 function fLogin(auth){
-  modal(`<h1>Iniciar sesión</h1><label>Correo</label><input id="le" type="email" autocomplete="email"><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password"><div id="lerr" class="bad sm" style="margin-bottom:10px"></div><div class="two"><button class="btn" id="lin">Entrar</button><button class="btn g" id="lup">Crear cuenta</button></div>`);
-  const go=f=>async()=>{try{await f($('#le').value.trim(),$('#lp').value)}catch(e){$('#lerr').textContent=e.message}};
-  $('#lin').onclick=go((a,b)=>auth.signInWithEmailAndPassword(a,b));
-  $('#lup').onclick=go((a,b)=>auth.createUserWithEmailAndPassword(a,b));
+  modal(`<h1>Código de acceso</h1><p class="sm" style="margin:0 0 12px">Escribe tu código. Usa el mismo en todos tus dispositivos para ver el mismo inventario. La primera vez se crea solo.</p><label>Código (mínimo 8 caracteres)</label><input id="lc" type="password" autocomplete="off"><div id="lerr" class="bad sm" style="margin-bottom:10px"></div><button class="btn" id="lin" style="width:100%">Entrar</button>`);
+  const err=m=>{$('#lerr').textContent=m};
+  const go=async()=>{
+    const c=$('#lc').value.trim();
+    if(c.length<8){err('El código debe tener al menos 8 caracteres.');return}
+    err('');$('#lin').disabled=true;
+    try{
+      const h=await sha('relojes:'+c),em=h.slice(0,24)+'@relojes.app',pw=h.slice(24,56);
+      try{await auth.signInWithEmailAndPassword(em,pw)}
+      catch(e){
+        if(['auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials'].includes(e.code))await auth.createUserWithEmailAndPassword(em,pw);
+        else throw e;
+      }
+    }catch(e){err(e.message);$('#lin').disabled=false}
+  };
+  $('#lin').onclick=go;$('#lc').onkeydown=e=>{if(e.key==='Enter')go()};
 }
 const save=(k,i,o)=>{const c=Object.assign({},o);delete c.id;return store.set(k,i,c)};
 
