@@ -54,14 +54,14 @@ label{font-size:12px;color:var(--mut)}
 </style></head><body>
 <div id="login"><form id="lf"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 9v3l2 1.5M9 3h6l.5 3h-7zM9 21h6l.5-3h-7z"/></svg>
 <h1 style="margin-bottom:10px">Mis Relojes</h1><input type="text" autocomplete="username" value="admin@prime-watches.app" hidden>
-<input type="password" id="lp" placeholder="Código de acceso" autocomplete="current-password" required aria-label="Código de acceso"><button class="btn" id="lb">Entrar</button><div class="sm bad" id="lmsg" role="alert" style="min-height:20px"></div></form></div>
+<input type="password" id="lp" placeholder="Código de acceso" inputmode="numeric" autocomplete="current-password" required aria-label="Código de acceso"><button class="btn" id="lb">Entrar</button><div class="sm bad" id="lmsg" role="alert" style="min-height:20px"></div></form></div>
 <div id="app" hidden>
 <header><h1>Mis Relojes</h1><div class="hb"><button class="ib" id="sbtn" aria-label="Buscar"></button><button class="ib" id="abtn" aria-label="Agregar reloj"></button><button class="ib" id="obtn" aria-label="Salir"></button></div></header>
 <main id="view"></main><nav id="tabs"></nav></div>
 <div id="m"><div id="mb"></div></div><div class="toast" id="toast" role="status"></div>
 <script type="module">
-const firebaseConfig={apiKey:"AIzaSyAG_uzPJlbzf-3qThagV-pduEFqnMKtDNE",authDomain:"prime-watches.firebaseapp.com",projectId:"prime-watches"};
-const ADMIN_EMAIL="admin@prime-watches.app",SDK="https://www.gstatic.com/firebasejs/10.12.2/";
+const firebaseConfig={apiKey:"AIzaSyAyVhLKRSmr85TzxuUQlTSExm2UILkscaw",authDomain:"relojes-inventario-62ab2.firebaseapp.com",projectId:"relojes-inventario-62ab2",appId:"1:617996744344:web:c571b4603b263a57fd82ed"};
+const ADMIN_EMAIL="admin@relojes.app",SUF="-relojes",SDK="https://www.gstatic.com/firebasejs/10.12.2/";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:2});
@@ -157,7 +157,7 @@ document.addEventListener('click',async e=>{
 
 /* ---- acceso y datos ---- */
 const showLogin=m=>{$('#app').hidden=true;$('#login').hidden=false;$('#lmsg').textContent=m||'';$('#lb').disabled=false};
-async function detectBase(u){for(const b of ['','data/users/'+u+'/app/','app/main/','users/'+u+'/'])for(const k of ['watches','sales']){try{const s=await F.getDocs(F.query(F.collection(db,b+k),F.limit(1)));if(!s.empty)return b}catch(e){}}return ''}
+async function detectBase(u){try{const s=await F.getDocs(F.collectionGroup(db,'watches')),c={};s.docs.forEach(d=>{const p=d.ref.parent.parent;if(p)c[p.path]=(c[p.path]||0)+1});const b=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(b)return b[0]+'/'}catch(e){}return 'users/'+u+'/'}
 async function onUser(u){
  unsubs.forEach(f=>f());unsubs=[];
  if(!u){showLogin();return}
@@ -167,7 +167,7 @@ async function onUser(u){
  render();
 }
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lb').disabled=true;$('#lmsg').textContent='';
- try{await A.signInWithEmailAndPassword(auth,ADMIN_EMAIL,$('#lp').value)}catch(err){$('#lmsg').textContent='Código incorrecto.';$('#lp').value='';$('#lb').disabled=false}};
+ try{await A.signInWithEmailAndPassword(auth,ADMIN_EMAIL,$('#lp').value.trim()+SUF)}catch(err){$('#lmsg').textContent='Código incorrecto.';$('#lp').value='';$('#lb').disabled=false}};
 (async()=>{try{
  const [ap,au,fs]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
  A=au;F=fs;const app=ap.initializeApp(firebaseConfig);auth=A.getAuth(app);db=F.getFirestore(app);
