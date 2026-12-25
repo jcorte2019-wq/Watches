@@ -1,427 +1,176 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0c">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mis Relojes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="format-detection" content="telephone=no">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⌚</text></svg>">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c"><meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Mis Relojes</title>
 <style>
-:root{--bg:#0b0b0c;--card:#151517;--line:#26262a;--tx:#ecebe6;--mut:#8b8b91;--ac:#c9a96a;--ok:#7fc99a;--bad:#e07a7a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y;overscroll-behavior:none;background:#0b0b0c}
-button,a,.card,.citem,.chip,.row,nav button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
-img{-webkit-user-drag:none;-webkit-touch-callout:none}
-body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;max-width:720px;margin:0 auto;padding:16px 16px 90px}
-h1{font-size:13px;letter-spacing:.25em;text-transform:uppercase;color:var(--ac);font-weight:500;margin:6px 0 14px}
-nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
-nav button{background:none;border:0;color:var(--mut);padding:10px 12px;font:inherit;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
-nav button.on{color:var(--tx);border-color:var(--ac)}
+:root{--bg:#0b0b0c;--card:#151517;--line:#26262a;--tx:#ecebe6;--mut:#8b8b91;--ac:#c9a96a;--ok:#7fc99a;--bad:#e07a7a;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0 auto;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;max-width:720px;padding:calc(8px + env(safe-area-inset-top,0px)) 16px calc(92px + env(safe-area-inset-bottom,0px));overflow-x:hidden}
+header{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
+h1{font-size:13px;letter-spacing:.25em;text-transform:uppercase;color:var(--ac);font-weight:500;margin:0}
+h2{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--ac);font-weight:500;margin:26px 0 12px}
+.hb{display:flex}.ib{background:none;border:0;color:var(--mut);width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%}
+.ib.on,.ib:active{color:var(--ac)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.car{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px max(12%,calc(50% - 160px)) 6px;margin:0 -16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.car::-webkit-scrollbar{display:none}
+.slide{flex:0 0 min(76%,320px);scroll-snap-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;transform:scale(.94);opacity:.6;transition:transform .2s,opacity .2s,border-color .2s}
+.slide.on{transform:none;opacity:1;border-color:var(--ac)}
+.slide.add{cursor:pointer}
+.ph{aspect-ratio:1;background:#101012;display:flex;align-items:center;justify-content:center;color:#3a3a40}
+.ph img{width:100%;height:100%;object-fit:cover}
+.si{padding:12px 14px 14px}.si .nm{display:block;font-size:17px;font-weight:500;margin:1px 0 4px}
+.pr{font-size:20px;margin-bottom:2px}
+.dots{display:flex;gap:6px;justify-content:center;margin:12px 0 0}.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--ac)}
+.cnt{text-align:center;color:var(--mut);font-size:13px;margin-top:12px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
-.k{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
-.v{font-size:22px;margin-top:4px}
-.w{overflow:hidden;padding:0;cursor:pointer}
-.ph{aspect-ratio:1;background:#101012;display:flex;align-items:center;justify-content:center;color:#3a3a40;font-size:34px}
-.ph img{width:100%;height:100%;object-fit:cover}
-.wi{padding:10px 12px}.wi b{display:block;font-weight:500}
-.sm{color:var(--mut);font-size:13px}
-.ok{color:var(--ok)}.bad{color:var(--bad)}.ac{color:var(--ac)}
-.badge{display:inline-block;font-size:11px;padding:2px 8px;border:1px solid var(--line);border-radius:20px;color:var(--mut);margin-top:4px}
-.badge.due{color:var(--ac);border-color:var(--ac)}
-.btn{background:var(--ac);color:#111;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+.k{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.v{font-size:22px;margin-top:4px}
+.sm{color:var(--mut);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}.ac{color:var(--ac)}
+.btn{background:var(--ac);color:#111;border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer;min-height:44px;width:100%}
 .btn.g{background:none;color:var(--tx);border:1px solid var(--line)}.btn.d{background:none;color:var(--bad);border:1px solid var(--line)}
-.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 4px 20px #000a}
-input,select,textarea{width:100%;background:#0f0f11;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:16px;margin:4px 0 10px}
-select{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+input,select,textarea{width:100%;background:#0f0f11;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;font-size:16px;margin:4px 0 10px}
 label{font-size:12px;color:var(--mut)}
-.row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.th{width:52px;height:52px;border-radius:10px;overflow:hidden;background:#101012;display:flex;align-items:center;justify-content:center;color:#3a3a40;flex:none}.th img{width:100%;height:100%;object-fit:cover}
 .bar{height:4px;background:var(--line);border-radius:2px;margin-top:6px}.bar i{display:block;height:100%;background:var(--ac);border-radius:2px}
-.chart{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:8px}
-.col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-.col i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--ac);min-height:2px}
-.col i.neg{background:var(--bad)}
-.col em{font-style:normal;font-size:11px;margin-bottom:4px;white-space:nowrap}
-.col span{font-size:11px;color:var(--mut);margin-top:6px}
-#m{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:9}
-#m.on{display:flex}
-#mb{overscroll-behavior:contain;background:var(--card);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .empty{color:var(--mut);text-align:center;padding:40px 10px}
-body.cm #hd,body.cm nav,body.cm #mode{display:none}
-.badge.ok{color:var(--ok);border-color:var(--ok)}
-#busy .card{max-width:340px;width:100%}
-.cat{padding-bottom:70px}
-.chead{text-align:center;padding:18px 0 14px;border-bottom:1px solid var(--line);margin-bottom:16px}
-.cname{font-size:20px;letter-spacing:.3em;text-transform:uppercase;color:var(--ac);font-weight:400}
-.csub{color:var(--mut);font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-top:6px}
-.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px;padding-bottom:4px}
-.chip{background:none;border:1px solid var(--line);color:var(--mut);border-radius:20px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
-.chip.on{color:#111;background:var(--ac);border-color:var(--ac)}
-.cgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-@media(min-width:600px){.cgrid{grid-template-columns:repeat(3,1fr)}}
-.citem{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer}
-.cph{aspect-ratio:1;background:#101012;display:flex;align-items:center;justify-content:center;color:#3a3a40;font-size:34px}
-.cph img{width:100%;height:100%;object-fit:cover}
-.cinfo{padding:12px 12px 14px}
-.cbrand{color:var(--ac);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
-.cmodel{font-size:15px;margin-top:3px;font-weight:400}
-.cprice{font-size:18px;margin-top:8px;font-weight:300}
-.clock{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:none;border:0;opacity:.35;font-size:18px;cursor:pointer;padding:8px;color:var(--tx)}
+#tabs{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:720px;display:flex;background:rgba(11,11,12,.96);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+#tabs button{flex:1;background:none;border:0;color:var(--mut);padding:9px 0 8px;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-height:58px}
+#tabs button.on{color:var(--ac)}
+#m{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:9}#m.on{display:flex}
+#mb{background:var(--card);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+#mb h2{margin-top:0}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center}
+#login form{width:min(340px,100%);display:flex;flex-direction:column;gap:6px;text-align:center}
+#login svg{margin:0 auto 6px;color:var(--ac)}
+.toast{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--tx);color:#111;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px;z-index:20}.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.slide,.toast{transition:none}}
 </style></head><body>
-<h1 id="hd">⌚ Mis Relojes <a id="out" style="display:none;float:right;cursor:pointer;color:var(--mut);letter-spacing:0;text-transform:none">Salir</a></h1>
-<nav id="nav"></nav><div id="app"></div><div id="m"><div id="mb"></div></div>
-<div id="mode" class="sm" style="text-align:center;margin-top:28px"></div>
-<div id="busy" style="display:none;position:fixed;inset:0;background:#000d;z-index:20;align-items:center;justify-content:center;padding:24px;text-align:center"></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>
-// ====== CONFIG DE FIREBASE ======
-const FB={apiKey:"AIzaSyAyVhLKRSmr85TzxuUQlTSExm2UILkscaw",authDomain:"relojes-inventario-62ab2.firebaseapp.com",projectId:"relojes-inventario-62ab2",appId:"1:617996744344:web:c571b4603b263a57fd82ed"};
-// =================================
-const VER='v7';
+<div id="login" hidden><form id="lf"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 9v3l2 1.5M9 3h6l.5 3h-7zM9 21h6l.5-3h-7z"/></svg>
+<h1 style="margin-bottom:10px">Mis Relojes</h1><input type="text" autocomplete="username" value="admin@prime-watches.app" hidden>
+<input type="password" id="lp" placeholder="Código de acceso" autocomplete="current-password" required aria-label="Código de acceso"><button class="btn" id="lb">Entrar</button><div class="sm bad" id="lmsg" role="alert" style="min-height:20px"></div></form></div>
+<div id="app" hidden>
+<header><h1>Mis Relojes</h1><div class="hb"><button class="ib" id="sbtn" aria-label="Buscar"></button><button class="ib" id="abtn" aria-label="Agregar reloj"></button><button class="ib" id="obtn" aria-label="Salir"></button></div></header>
+<main id="view"></main><nav id="tabs"></nav></div>
+<div id="m"><div id="mb"></div></div><div class="toast" id="toast" role="status"></div>
+<script type="module">
+import {firebaseConfig,ADMIN_EMAIL,SDK} from "/firebase-config.js";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:2});
-const m0=n=>'$'+Math.round(Number(n)||0).toLocaleString('en-US');
-const S={watches:[],sales:[],config:[],tab:'resumen',q:'',cb:'',cm:false};let store=null,photo='';
-try{S.cm=localStorage.getItem('cm')==='1'}catch(e){}
-const CF=()=>S.config.find(c=>c.id==='main')||{};
-const TABS=[['resumen','Resumen'],['inv','Inventario'],['ventas','Ventas'],['clientes','Clientes'],['cat','Catálogo'],['cfg','Ajustes']];
-const CONDS=['','Nuevo','Usado','Caja y papeles','Solo reloj'],PAYS=['Efectivo','Transferencia','Zelle','Tarjeta','Otro'];
-const SPECS=[['ref','Referencia'],['size','Caja'],['dial','Esfera'],['bezel','Bisel'],['mov','Movimiento'],['mat','Material'],['glass','Cristal'],['band','Brazalete']];
-const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const W=id=>S.watches.find(w=>w.id===id);
-const SL=id=>S.sales.find(s=>s.id===id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const img=p=>p&&String(p).startsWith('data:image/')?`<img src="${p}" alt="">`:'⌚';
-const sel=(id,list,v)=>`<select id="${id}">${list.map(o=>`<option value="${esc(o)}"${o===v?' selected':''}>${esc(o||'—')}</option>`).join('')}</select>`;
-// ventas: total, pagado, deuda, ganancia (las ventas viejas sin "paid" cuentan como pagadas)
-const tot=s=>(+s.price||0)*(+s.qty||0);
-const paidOf=s=>s.paid==null?tot(s):(+s.paid||0);
-const debt=s=>Math.max(0,tot(s)-paidOf(s));
-const gain=s=>((+s.price||0)-(+s.cost||0))*(+s.qty||0);
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const S={watches:[],sales:[],tab:'inicio',q:'',idx:0,search:false};
+let A,F,auth,db,base='',photo='',unsubs=[];
+const W=id=>S.watches.find(w=>w.id===id);
+const TABS=[['inicio','Vitrina','home'],['stock','Stock','box'],['ventas','Ventas','dollar'],['clientes','Clientes','users']];
+const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',dollar:'<path d="M12 3v18M16 7.5C16 6 14.2 5 12 5s-4 1-4 2.8S9.8 10.5 12 11s4 1.4 4 3.2S14.2 18 12 18s-4-1-4-2.5"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .6 3.3 2.4 3.5 5.2"/>',plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',out:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',watch:'<circle cx="12" cy="12" r="6"/><path d="M12 9v3l2 1.5M9 3h6l.5 3h-7zM9 21h6l.5-3h-7z"/>'};
+const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const img=(p,s=56)=>p&&String(p).startsWith('data:image/')?`<img src="${esc(p)}" alt="">`:ic('watch',s);
+$('#sbtn').innerHTML=ic('search');$('#abtn').innerHTML=ic('plus');$('#obtn').innerHTML=ic('out');
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2000)};
 
-try{ // permite instalarla como app en el celular
-  const mf={name:'Mis Relojes',short_name:'Relojes',start_url:location.origin+location.pathname,scope:location.origin+location.pathname.replace(/[^/]*$/,''),display:'standalone',background_color:'#0b0b0c',theme_color:'#0b0b0c'};
-  const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(l);
-}catch(e){}
+const save=(k,i,o)=>{const c=Object.assign({},o);delete c.id;return F.setDoc(F.doc(db,base+k,i),c).catch(()=>toast('No se pudo guardar'))};
+const del=(k,i)=>F.deleteDoc(F.doc(db,base+k,i)).catch(()=>toast('No se pudo borrar'));
+const list=()=>{const q=S.q.toLowerCase();return S.watches.filter(w=>(String(w.name||'')+' '+String(w.brand||'')).toLowerCase().includes(q)).sort((a,b)=>((+b.qty>0)-(+a.qty>0))||String(a.brand||'').localeCompare(String(b.brand||''))||String(a.name||'').localeCompare(String(b.name||'')))};
+function stats(){const rev=S.sales.reduce((a,s)=>a+s.price*s.qty,0),cost=S.sales.reduce((a,s)=>a+s.cost*s.qty,0);
+ return{rev,profit:rev-cost,units:S.sales.reduce((a,s)=>a+s.qty,0),stock:S.watches.reduce((a,w)=>a+(+w.qty||0),0),stockVal:S.watches.reduce((a,w)=>a+(+w.qty||0)*(+w.cost||0),0)}}
 
-['gesturestart','gesturechange','gestureend'].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
-let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<300&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))e.preventDefault();lastTouch=n},{passive:false});
-document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
-document.addEventListener('contextmenu',e=>{if(e.target.closest('.citem,.cph,.w,nav'))e.preventDefault()});
-// ícono de la app (se dibuja solo, así queda bien al agregarla a la pantalla de inicio)
-try{
-  const c=document.createElement('canvas');c.width=c.height=180;const g=c.getContext('2d');
-  g.fillStyle='#0b0b0c';g.fillRect(0,0,180,180);
-  g.strokeStyle='#c9a96a';g.lineWidth=7;g.beginPath();g.arc(90,90,56,0,7);g.stroke();
-  g.lineWidth=2;for(let i=0;i<12;i++){const a=i*Math.PI/6;g.beginPath();g.moveTo(90+Math.cos(a)*46,90+Math.sin(a)*46);g.lineTo(90+Math.cos(a)*(i%3?50:42),90+Math.sin(a)*(i%3?50:42));g.stroke()}
-  g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(90,90);g.lineTo(90,58);g.stroke();g.beginPath();g.moveTo(90,90);g.lineTo(114,100);g.stroke();
-  const a=document.createElement('link');a.rel='apple-touch-icon';a.href=c.toDataURL('image/png');document.head.appendChild(a);
-  const f=document.createElement('link');f.rel='icon';f.href=a.href;document.head.appendChild(f);
-}catch(e){}
-const setMode=t=>{const e=$('#mode');if(e)e.textContent=t};
-async function init(){
-  let db=null,id='me';
-  try{if(typeof claude!=='undefined'){db=await claude.use('db');const u=await claude.use('user');if(u)id=await u.id();}}catch(e){}
-  if(!db&&FB.apiKey&&window.firebase){try{return initFirebase()}catch(e){setMode('Error de Firebase: '+e.message)}}else if(!db)setMode('Modo local: '+(!FB.apiKey?'falta la configuración de Firebase':'no cargó Firebase')+' · los datos NO se sincronizan · '+VER);
-  if(db){
-    const base='data/users/'+id+'/app/';
-    ['watches','sales','config'].forEach(k=>db.collection(base+k).onSnapshot(sn=>{
-      S[k]=sn.docs.map(d=>Object.assign({id:d.id},typeof d.data==='function'?d.data():d.data));render();
-    }));
-    store={set:(k,i,o)=>db.collection(base+k).doc(i).set(o),del:(k,i)=>db.collection(base+k).doc(i).delete()};
-  }else{
-    try{S.watches=JSON.parse(localStorage.getItem('w')||'[]');S.sales=JSON.parse(localStorage.getItem('s')||'[]')}catch(e){}
-    const sv=()=>{try{localStorage.setItem('w',JSON.stringify(S.watches));localStorage.setItem('s',JSON.stringify(S.sales))}catch(e){}};
-    store={set:async(k,i,o)=>{const a=S[k],n=Object.assign({id:i},o),x=a.findIndex(z=>z.id===i);x<0?a.push(n):a[x]=n;sv();render()},
-           del:async(k,i)=>{S[k]=S[k].filter(z=>z.id!==i);sv();render()}};
-  }
-  render();
+function render(keep){
+ const car=$('#car'),sl=keep&&car?car.scrollLeft:null;
+ $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${S.tab===t[0]?'on':''}">${ic(t[2])}<span>${t[1]}</span></button>`).join('');
+ $('#sbtn').hidden=!(S.tab==='inicio'||S.tab==='stock');$('#sbtn').classList.toggle('on',S.search);
+ $('#view').innerHTML=({inicio:vInicio,stock:vStock,ventas:vVentas,clientes:vClientes})[S.tab]();
+ if(S.tab==='inicio')placeCar(sl);
 }
-let unsubs=[],CHG=false;
-function initFirebase(){
-  firebase.initializeApp(FB);const auth=firebase.auth(),fs=firebase.firestore();
-  auth.onAuthStateChanged(u=>{
-    unsubs.forEach(f=>f());unsubs=[];S.watches=[];S.sales=[];S.config=[];
-    if(!u){store=null;$('#out').style.display='none';render();if(!CHG)fLogin(auth);return}
-    close();
-    const ref=fs.collection('users').doc(u.uid);
-    ['watches','sales','config'].forEach(k=>unsubs.push(ref.collection(k).onSnapshot(sn=>{S[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));render()})));
-    store={set:(k,i,o)=>ref.collection(k).doc(i).set(o),del:(k,i)=>ref.collection(k).doc(i).delete()};
-    migrate(ref);setMode('Sincronizado en la nube · '+VER);$('#out').style.display='inline';$('#out').onclick=()=>auth.signOut();
-    render();
-  });
+function placeCar(sl){const c=$('#car');if(!c)return;if(sl!=null){c.scrollLeft=sl;return}const s=c.children[S.idx];if(s)c.scrollLeft=s.offsetLeft-(c.clientWidth-s.offsetWidth)/2}
+const srch=()=>S.search?`<input id="q" placeholder="Buscar reloj o marca…" value="${esc(S.q)}" autocomplete="off">`:'';
+const slide=(w,i)=>{const p=(+w.price||0)-(+w.cost||0);return `<div class="slide ${i===S.idx?'on':''}"><div class="ph">${img(w.photo,64)}</div><div class="si"><div class="sm">${esc(w.brand)}</div><b class="nm">${esc(w.name)}</b><div class="pr">${money(w.price)} <span class="sm ${p>=0?'ok':'bad'}">${p>=0?'+':'-'}${money(Math.abs(p))}</span></div><div class="sm ${w.qty>0?'':'bad'}">${w.qty>0?w.qty+' en stock':'Agotado'}</div><div class="two"><button class="btn g" data-e="${esc(w.id)}">Editar</button><button class="btn" data-sell="${esc(w.id)}">Vender</button></div></div></div>`};
+function vInicio(){
+ const l=list();S.idx=Math.min(S.idx,l.length);const s=stats(),m=s.rev?Math.round(s.profit/s.rev*100):0;
+ const by={};S.sales.forEach(x=>{by[x.name]=(by[x.name]||0)+x.qty});const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5),mx=top.length?top[0][1]:1;
+ const dots=l.length>10?`<div class="cnt" id="dots">${Math.min(S.idx+1,l.length)} / ${l.length}</div>`:l.length>1?`<div class="dots" id="dots">${l.map((_,i)=>`<i class="${i===S.idx?'on':''}"></i>`).join('')}</div>`:'';
+ return `${srch()}${S.watches.length||S.q?'':'<div class="empty">Tu vitrina está vacía. Desliza hasta el final y agrega tu primer reloj.</div>'}
+ <div class="car" id="car">${l.map(slide).join('')}<div class="slide add ${S.idx===l.length?'on':''}" data-add="1"><div class="ph" style="color:var(--ac)">${ic('plus',48)}</div><div class="si"><b class="nm">Agregar reloj</b><div class="sm">Toca para registrar uno nuevo</div></div></div></div>${dots}
+ <h2>Resumen</h2><div class="grid">
+ <div class="card"><div class="k">Ganancia</div><div class="v ${s.profit>=0?'ok':'bad'}">${money(s.profit)}</div><div class="sm">Margen ${m}%</div></div>
+ <div class="card"><div class="k">Ventas</div><div class="v">${money(s.rev)}</div><div class="sm">${s.units} vendidos</div></div>
+ <div class="card"><div class="k">En stock</div><div class="v">${s.stock}</div><div class="sm">${S.watches.length} modelos</div></div>
+ <div class="card"><div class="k">Valor inventario</div><div class="v">${money(s.stockVal)}</div><div class="sm">a costo</div></div></div>
+ <h2>Más vendidos</h2>${top.length?top.map(t=>`<div style="margin-bottom:12px"><div class="row" style="border:0;padding:0"><span>${esc(t[0])}</span><span class="ac">${t[1]}</span></div><div class="bar"><i style="width:${t[1]/mx*100}%"></i></div></div>`).join(''):'<div class="empty" style="padding:16px">Aún no hay ventas.</div>'}`;
 }
-async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-const busy=h=>{const b=$('#busy');b.innerHTML=h;b.style.display='flex'};
-async function creds(c){const h=await sha('relojes:'+c);return{em:h.slice(0,24)+'@relojes.app',pw:h.slice(24,56)}}
-async function changeCode(oc,nc){
-  const auth=firebase.auth(),fs=firebase.firestore(),o=await creds(oc),n=await creds(nc);
-  if(!auth.currentUser||auth.currentUser.email!==o.em)throw new Error('El código actual no coincide.');
-  const snap={watches:[...S.watches],sales:[...S.sales],config:[...S.config]};
-  let nu;
-  try{nu=(await auth.createUserWithEmailAndPassword(n.em,n.pw)).user}
-  catch(e){if(e.code==='auth/email-already-in-use')throw new Error('Ese código ya está en uso. Elige otro.');throw e}
-  const nref=fs.collection('users').doc(nu.uid);
-  for(const k of Object.keys(snap))await Promise.all(snap[k].map(d=>{const r=Object.assign({},d);delete r.id;return nref.collection(k).doc(d.id).set(r)}));
-  const ou=(await auth.signInWithEmailAndPassword(o.em,o.pw)).user,oref=fs.collection('users').doc(ou.uid);
-  for(const k of ['watches','sales','config']){const q=await oref.collection(k).get();await Promise.all(q.docs.map(d=>d.ref.delete()))}
-  try{await ou.delete()}catch(e){}
-  await auth.signInWithEmailAndPassword(n.em,n.pw);
-}
-async function migrate(ref){
-  try{
-    const w=JSON.parse(localStorage.getItem('w')||'[]'),v=JSON.parse(localStorage.getItem('s')||'[]');
-    if(!w.length&&!v.length)return;
-    const up=(k,x)=>{const o=Object.assign({},x),id=o.id||uid();delete o.id;return ref.collection(k).doc(id).set(o)};
-    await Promise.all([...w.map(x=>up('watches',x)),...v.map(x=>up('sales',x))]);
-    localStorage.removeItem('w');localStorage.removeItem('s');
-  }catch(e){}
-}
-function fLogin(auth){
-  modal(`<h1>Código de acceso</h1><p class="sm" style="margin:0 0 12px">Escribe tu código. Usa el mismo en todos tus dispositivos para ver el mismo inventario. La primera vez se crea solo.</p><label>Código de acceso</label><input id="lc" type="password" inputmode="numeric" autocomplete="off"><div id="lerr" class="bad sm" style="margin-bottom:10px"></div><button class="btn" id="lin" style="width:100%">Entrar</button>`);
-  const err=m=>{$('#lerr').textContent=m};
-  const go=async()=>{
-    const c=$('#lc').value.trim();
-    if(c.length<4){err('El código debe tener al menos 4 caracteres.');return}
-    err('');$('#lin').disabled=true;
-    try{
-      const h=await sha('relojes:'+c),em=h.slice(0,24)+'@relojes.app',pw=h.slice(24,56);
-      try{await auth.signInWithEmailAndPassword(em,pw)}
-      catch(e){
-        if(['auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials'].includes(e.code))await auth.createUserWithEmailAndPassword(em,pw);
-        else throw e;
-      }
-    }catch(e){err(e.message);$('#lin').disabled=false}
-  };
-  $('#lin').onclick=go;$('#lc').onkeydown=e=>{if(e.key==='Enter')go()};
-}
-const save=(k,i,o)=>{const c=Object.assign({},o);delete c.id;return store.set(k,i,c)};
+function vStock(){const l=list();return `${srch()}${l.length?l.map(w=>{const p=(+w.price||0)-(+w.cost||0);return `<div class="row" data-e="${esc(w.id)}" style="cursor:pointer;align-items:center"><div class="th">${img(w.photo,26)}</div><div style="flex:1;min-width:0"><b style="font-weight:500">${esc(w.name)}</b><div class="sm">${esc(w.brand)} · <span class="${w.qty>0?'':'bad'}">${w.qty>0?w.qty+' en stock':'Agotado'}</span></div></div><div style="text-align:right">${money(w.price)}<div class="sm ${p>=0?'ok':'bad'}">${p>=0?'+':'-'}${money(Math.abs(p))}</div></div></div>`}).join(''):'<div class="empty">Sin relojes. Toca + para agregar.</div>'}`}
+function vVentas(){const l=[...S.sales].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ return l.length?l.map(s=>`<div class="row" data-s="${esc(s.id)}" style="cursor:pointer"><div><b style="font-weight:500">${esc(s.name)}</b><div class="sm">${esc(s.customer)} · ${esc(s.date)}${s.qty>1?' · x'+s.qty:''}</div></div><div style="text-align:right">${money(s.price*s.qty)}<div class="sm ${s.price>=s.cost?'ok':'bad'}">${money((s.price-s.cost)*s.qty)}</div></div></div>`).join(''):'<div class="empty">Registra una venta desde Vitrina → Vender.</div>'}
+function vClientes(){const c={};S.sales.forEach(s=>{const k=s.customer||'Sin nombre',o=c[k]=c[k]||{n:k,t:0,p:0,c:0,d:'',items:[]};o.t+=s.price*s.qty;o.p+=(s.price-s.cost)*s.qty;o.c++;o.items.push(s.name);if(String(s.date||'')>o.d)o.d=String(s.date||'')});
+ const l=Object.values(c).sort((a,b)=>b.t-a.t);
+ return l.length?l.map(o=>`<div class="row"><div><b style="font-weight:500">${esc(o.n)}</b><div class="sm">${o.c} compra${o.c>1?'s':''} · última ${esc(o.d)}</div><div class="sm">${esc([...new Set(o.items)].join(', '))}</div></div><div style="text-align:right">${money(o.t)}<div class="sm ok">${money(o.p)}</div></div></div>`).join(''):'<div class="empty">Tus clientes aparecerán al registrar ventas.</div>'}
 
-function monthsBack(n){const d=new Date(),out=[];for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'))}return out}
-function stats(){
-  const mo=today().slice(0,7),sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
-  return{rev:sum(S.sales,tot),profit:sum(S.sales,gain),units:sum(S.sales,s=>+s.qty||0),debt:sum(S.sales,debt),
-    monthProfit:sum(S.sales.filter(s=>(s.date||'').startsWith(mo)),gain),
-    stock:sum(S.watches,w=>+w.qty||0),stockVal:sum(S.watches,w=>(+w.qty||0)*(+w.cost||0))};
-}
-function render(){
-  document.body.classList.toggle('cm',!!S.cm);
-  if(S.cm){$('#app').innerHTML=vCatalog();return}
-  $('#nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[1]}</button>`).join('');
-  const a=$('#app');
-  if(S.tab==='resumen')a.innerHTML=vResumen();
-  else if(S.tab==='inv')a.innerHTML=vInv();
-  else if(S.tab==='ventas')a.innerHTML=vVentas();
-  else if(S.tab==='cfg')a.innerHTML=vConfig();
-  else a.innerHTML=vClientes();
-}
-function vResumen(){
-  const s=stats(),m=s.rev?Math.round(s.profit/s.rev*100):0;
-  const by={};S.sales.forEach(x=>{by[x.name]=(by[x.name]||0)+(+x.qty||0)});
-  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5),mx=top.length?top[0][1]:1;
-  const ms=monthsBack(6),pm=ms.map(k=>S.sales.filter(x=>(x.date||'').startsWith(k)).reduce((a,x)=>a+gain(x),0)),mxp=Math.max(1,...pm.map(Math.abs));
-  return `<div class="grid">
-  <div class="card"><div class="k">Ganancia total</div><div class="v ${s.profit>=0?'ok':'bad'}">${money(s.profit)}</div><div class="sm">Margen ${m}%</div></div>
-  <div class="card"><div class="k">Ventas</div><div class="v">${money(s.rev)}</div><div class="sm">${s.units} vendidos</div></div>
-  <div class="card"><div class="k">Ganancia este mes</div><div class="v ${s.monthProfit>=0?'ok':'bad'}">${money(s.monthProfit)}</div><div class="sm">${MES[new Date().getMonth()]}</div></div>
-  <div class="card"><div class="k">Por cobrar</div><div class="v ${s.debt>0?'ac':''}">${money(s.debt)}</div><div class="sm">${S.sales.filter(x=>debt(x)>0).length} pendientes</div></div>
-  <div class="card"><div class="k">En stock</div><div class="v">${s.stock}</div><div class="sm">${S.watches.length} modelos</div></div>
-  <div class="card"><div class="k">Valor inventario</div><div class="v">${money(s.stockVal)}</div><div class="sm">a costo</div></div></div>
-  <h1 style="margin-top:22px">Ganancia por mes</h1>
-  <div class="card"><div class="chart">${ms.map((k,i)=>`<div class="col"><em class="${pm[i]<0?'bad':'ok'}">${pm[i]?m0(pm[i]):''}</em><i class="${pm[i]<0?'neg':''}" style="height:${Math.abs(pm[i])/mxp*70}%"></i><span>${MES[+k.slice(5)-1]}</span></div>`).join('')}</div></div>
-  <h1 style="margin-top:22px">Más vendidos</h1>
-  ${top.length?top.map(t=>`<div style="margin-bottom:12px"><div class="row" style="border:0;padding:0"><span>${esc(t[0])}</span><span class="ac">${t[1]}</span></div><div class="bar"><i style="width:${t[1]/mx*100}%"></i></div></div>`).join(''):'<div class="empty">Aún no hay ventas.</div>'}`;
-}
-function vInv(){
-  const q=S.q.toLowerCase(),l=S.watches.filter(w=>(w.name+' '+w.brand+' '+(w.serial||'')).toLowerCase().includes(q));
-  return `<input id="q" placeholder="Buscar reloj, marca o serie…" value="${esc(S.q)}">
-  ${l.length?`<div class="grid">${l.map(w=>{const p=w.price-w.cost;return `<div class="card w" data-e="${esc(w.id)}"><div class="ph">${img(w.photo)}</div><div class="wi"><b>${esc(w.name)}</b><div class="sm">${esc(w.brand)}</div>
-  <div style="margin-top:6px">${money(w.price)} <span class="sm ${p>=0?'ok':'bad'}">+${money(p)}</span></div>
-  <div class="sm ${w.qty>0?'':'bad'}">${w.qty>0?w.qty+' en stock':'Agotado'}</div>${w.cond?`<span class="badge">${esc(w.cond)}</span>`:''}</div></div>`}).join('')}</div>`:'<div class="empty">Sin relojes. Toca + Agregar.</div>'}
-  <button class="btn fab" data-add="1">+ Agregar</button>`;
-}
-function vVentas(){
-  const l=[...S.sales].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  return l.length?l.map(s=>`<div class="row" data-s="${esc(s.id)}" style="cursor:pointer"><div><b style="font-weight:500">${esc(s.name)}</b><div class="sm">${esc(s.customer)} · ${esc(s.date)}${s.qty>1?' · x'+s.qty:''}${s.pay?' · '+esc(s.pay):''}</div>${debt(s)>0?`<span class="badge due">Debe ${money(debt(s))}</span>`:''}</div>
-  <div style="text-align:right">${money(tot(s))}<div class="sm ${gain(s)>=0?'ok':'bad'}">${money(gain(s))}</div></div></div>`).join(''):'<div class="empty">Registra una venta desde Inventario → toca un reloj → Vender.</div>';
-}
-function vClientes(){
-  const c={};S.sales.forEach(s=>{const k=s.customer||'Sin nombre',o=c[k]=c[k]||{n:k,t:0,p:0,c:0,d:'',debt:0,items:[]};o.t+=tot(s);o.p+=gain(s);o.debt+=debt(s);o.c++;o.items.push(s.name);if((s.date||'')>o.d)o.d=s.date;});
-  const l=Object.values(c).sort((a,b)=>b.t-a.t);
-  return l.length?l.map(o=>`<div class="row"><div><b style="font-weight:500">${esc(o.n)}</b><div class="sm">${o.c} compra${o.c>1?'s':''} · última ${esc(o.d)}</div><div class="sm">${esc([...new Set(o.items)].join(', '))}</div>${o.debt>0?`<span class="badge due">Debe ${money(o.debt)}</span>`:''}</div>
-  <div style="text-align:right">${money(o.t)}<div class="sm ok">${money(o.p)}</div></div></div>`).join(''):'<div class="empty">Tus clientes aparecerán al registrar ventas.</div>';
-}
-function vCatalog(){
-  const c=CF(),av=S.watches.filter(w=>(+w.qty||0)>0).sort((a,b)=>(a.brand||'').localeCompare(b.brand||'')||(a.name||'').localeCompare(b.name||''));
-  const brands=[...new Set(av.map(w=>w.brand).filter(Boolean))];
-  if(S.cb&&!brands.includes(S.cb))S.cb='';
-  const l=S.cb?av.filter(w=>w.brand===S.cb):av;
-  return `<div class="cat"><div class="chead"><div class="cname">${esc(c.biz||'Mis Relojes')}</div><div class="csub">Relojes disponibles</div></div>
-  ${brands.length>1?`<div class="chips"><button class="chip ${S.cb?'':'on'}" data-cb="">Todos</button>${brands.map(b=>`<button class="chip ${S.cb===b?'on':''}" data-cb="${esc(b)}">${esc(b)}</button>`).join('')}</div>`:''}
-  ${l.length?`<div class="cgrid">${l.map(w=>`<div class="citem" data-cat="${esc(w.id)}"><div class="cph">${img(w.photo)}</div><div class="cinfo"><div class="cbrand">${esc(w.brand)}</div><div class="cmodel">${esc(w.name)}</div><div class="cprice">${money(w.price)}</div></div></div>`).join('')}</div>`:'<div class="empty">Por ahora no hay relojes disponibles.</div>'}
-  <button class="clock" data-exit="1" aria-label="Salir">🔒</button></div>`;
-}
-function fCat(id){
-  const w=W(id);if(!w)return;const wa=String(CF().wa||'').replace(/\D/g,'');
-  modal(`<div class="ph" style="border-radius:12px;margin-bottom:14px;max-height:340px">${img(w.photo)}</div>
-  <div class="cbrand">${esc(w.brand)}</div><div class="cmodel" style="font-size:20px;margin:2px 0 6px">${esc(w.name)}</div>
-  <div class="cprice" style="font-size:26px;margin-bottom:10px">${money(w.price)}</div>
-  ${w.cond?`<span class="badge">${esc(w.cond)}</span> `:''}<span class="badge ok">Disponible</span>
-  ${SPECS.some(([k])=>w[k])?`<div style="margin-top:14px">${SPECS.filter(([k])=>w[k]).map(([k,l])=>`<div class="row" style="padding:8px 0"><span class="sm">${l}</span><span>${esc(w[k])}</span></div>`).join('')}</div>`:''}
-  <div class="two" style="margin-top:16px">${wa?`<a class="btn" style="text-align:center;text-decoration:none" href="https://wa.me/${wa}?text=${encodeURIComponent('Hola, me interesa el '+(w.brand+' '+w.name).trim())}" target="_blank" rel="noopener">Me interesa</a>`:''}<button class="btn g" data-x="1">Cerrar</button></div>`);
-}
-function vConfig(){
-  const c=CF();
-  return `<div class="card"><label>Nombre del negocio (se ve en el catálogo)</label><input id="cn" value="${esc(c.biz||'')}" placeholder="Mis Relojes">
-  <label>WhatsApp con código de país, solo números (ej. 15551234567)</label><input id="cw" inputmode="tel" value="${esc(c.wa||'')}" placeholder="Opcional">
-  <label>PIN de 4 dígitos para salir del modo cliente</label><input id="cp" type="password" inputmode="numeric" maxlength="4" placeholder="${c.pin?'Ya tienes uno · déjalo vacío para no cambiarlo':'Ej. 1234'}">
-  <div id="cerr" class="bad sm" style="margin-bottom:10px"></div><button class="btn" data-sc="1">Guardar</button></div>
-  ${window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth().currentUser?`<div class="card" style="margin-top:14px"><div class="k" style="margin-bottom:8px">Código de acceso</div><label>Código actual</label><input id="oc" type="password" inputmode="numeric" autocomplete="off"><label>Código nuevo (4 dígitos)</label><input id="nc" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div id="ccerr" class="bad sm" style="margin-bottom:10px"></div><button class="btn" data-cc="1">Cambiar código</button></div>`:''}
-  <p class="sm" style="margin-top:14px">Para enseñar relojes a un cliente toca la pestaña <b>Catálogo</b>: verá solo lo disponible y su precio, sin costos ni ganancias.</p>`;
-}
-function setCM(v){S.cm=v;try{v?localStorage.setItem('cm','1'):localStorage.removeItem('cm')}catch(e){}render();window.scrollTo(0,0)}
-function enterClient(){
-  if(!CF().pin){modal(`<h1>PIN para el modo cliente</h1><p class="sm" style="margin:0 0 10px">Crea un PIN de 4 dígitos. Lo necesitarás para salir del modo cliente y volver a tus datos.</p><input id="np" type="password" inputmode="numeric" maxlength="4" placeholder="4 dígitos" autocomplete="off"><div id="perr" class="bad sm" style="margin-bottom:10px"></div><div class="two"><button class="btn" data-pn="1">Guardar y entrar</button><button class="btn g" data-x="1">Cancelar</button></div>`);return}
-  setCM(true);
-}
-function fPin(){modal(`<h1>Salir del modo cliente</h1><input id="xp" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off"><div id="perr" class="bad sm" style="margin-bottom:10px"></div><div class="two"><button class="btn" data-px="1">Salir</button><button class="btn g" data-x="1">Cancelar</button></div><p class="sm" style="margin:14px 0 0;text-align:center"><a data-forgot="1" style="cursor:pointer;color:var(--ac)">Olvidé mi PIN</a></p>`)}
-function fForgot(){modal(`<h1>Recuperar acceso</h1><p class="sm" style="margin:0 0 10px">Escribe tu código de acceso para salir del modo cliente.</p><input id="xc" type="password" autocomplete="off"><div id="perr" class="bad sm" style="margin-bottom:10px"></div><div class="two"><button class="btn" data-fx="1">Verificar</button><button class="btn g" data-x="1">Cancelar</button></div>`)}
-function modal(h){$('#mb').innerHTML=h;$('#m').classList.add('on')}
-function close(){$('#m').classList.remove('on')}
+const modal=h=>{$('#mb').innerHTML=h;$('#m').classList.add('on')},close=()=>$('#m').classList.remove('on');
 function fWatch(id){
-  const w=id?W(id):{name:'',brand:'',cost:'',price:'',qty:1,notes:'',photo:'',cond:'',bought:'',supplier:'',serial:''};photo=w.photo||'';
-  modal(`<h1>${id?'Editar':'Nuevo'} reloj</h1>
-  <div class="ph" id="pv" style="border-radius:10px;margin-bottom:8px;max-height:200px">${img(photo)}</div>
-  <div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px"><input type="file" id="pf" accept="image/*" style="margin:0"><button class="btn g" type="button" data-img="1" style="white-space:nowrap">🔍 Buscar foto</button></div>
-  <div class="sm" style="margin-bottom:12px">«Buscar foto» abre Google Imágenes con la marca y el modelo. Guarda la foto que te guste (mantén el dedo sobre ella, o clic derecho) y súbela aquí.</div>
-  <label>Modelo</label><input id="fn" value="${esc(w.name)}">
-  <label>Marca</label><input id="fb" value="${esc(w.brand)}">
-  <div class="two"><div><label>Estado</label>${sel('fe',CONDS,w.cond||'')}</div><div><label>Fecha de compra</label><input id="fd" type="date" value="${esc(w.bought||'')}"></div></div>
-  <div class="two"><div><label>Costo ($)</label><input id="fc" type="number" inputmode="decimal" value="${esc(w.cost)}"></div><div><label>Precio venta ($)</label><input id="fp" type="number" inputmode="decimal" value="${esc(w.price)}"></div></div>
-  <div class="two"><div><label>Proveedor</label><input id="fv" value="${esc(w.supplier||'')}"></div><div><label>N.º de serie</label><input id="fs" value="${esc(w.serial||'')}"></div></div>
-  <details ${SPECS.some(([k])=>w[k])?'open':''} style="margin:0 0 12px"><summary class="sm" style="cursor:pointer;margin-bottom:10px">Especificaciones (opcional)</summary><div class="two">${SPECS.map(([k,l])=>`<div><label>${l}</label><input id="sp_${k}" value="${esc(w[k]||'')}"${k==='size'?' placeholder="40 mm"':''}></div>`).join('')}</div></details>
-  <label>Cantidad en stock</label><input id="fq" type="number" inputmode="numeric" value="${esc(w.qty)}">
-  <label>Notas</label><textarea id="fo" rows="2">${esc(w.notes)}</textarea>
-  <div class="two"><button class="btn" data-sw="${esc(id||'')}">Guardar</button><button class="btn g" data-x="1">Cancelar</button></div>
-  ${id?`<div class="two" style="margin-top:10px"><button class="btn g" data-sell="${esc(id)}">Vender</button><button class="btn d" data-dw="${esc(id)}">Eliminar</button></div>`:''}`);
+ const w=id?W(id):{name:'',brand:'',cost:'',price:'',qty:1,notes:'',photo:''};photo=w.photo||'';
+ modal(`<h2>${id?'Editar':'Nuevo'} reloj</h2><div class="ph" id="pv" style="border-radius:10px;margin-bottom:8px;max-height:200px">${img(photo,48)}</div><input type="file" id="pf" accept="image/*">
+ <label>Modelo</label><input id="fn" value="${esc(w.name)}"><label>Marca</label><input id="fb" value="${esc(w.brand)}">
+ <div class="two" style="margin-top:0"><div><label>Costo ($)</label><input id="fc" type="number" inputmode="decimal" value="${esc(w.cost)}"></div><div><label>Precio venta ($)</label><input id="fp" type="number" inputmode="decimal" value="${esc(w.price)}"></div></div>
+ <label>Cantidad en stock</label><input id="fq" type="number" inputmode="numeric" value="${esc(w.qty)}"><label>Notas</label><textarea id="fo" rows="2">${esc(w.notes)}</textarea>
+ <div class="two"><button class="btn" data-sw="${esc(id||'')}">Guardar</button><button class="btn g" data-x="1">Cancelar</button></div>
+ ${id?`<div class="two"><button class="btn g" data-sell="${esc(id)}">Vender</button><button class="btn d" data-dw="${esc(id)}">Eliminar</button></div>`:''}`);
 }
-function fSale(id){
-  const w=W(id);
-  modal(`<h1>Vender · ${esc(w.name)}</h1>
-  <label>Cliente</label><input id="sc" list="cl" placeholder="Nombre"><datalist id="cl">${[...new Set(S.sales.map(s=>s.customer))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
-  <div class="two"><div><label>Precio ($)</label><input id="sp" type="number" inputmode="decimal" value="${esc(w.price)}"></div><div><label>Cantidad</label><input id="sq" type="number" inputmode="numeric" value="1"></div></div>
-  <div class="two"><div><label>Fecha</label><input id="sd" type="date" value="${today()}"></div><div><label>Método de pago</label>${sel('sm',PAYS,PAYS[0])}</div></div>
-  <label>Pagó hoy ($) — déjalo vacío si pagó todo</label><input id="sg" type="number" inputmode="decimal" placeholder="Pago completo">
-  <div class="two"><button class="btn" data-ss="${esc(id)}">Registrar venta</button><button class="btn g" data-x="1">Cancelar</button></div>`);
-}
-function fSaleView(id){
-  const s=SL(id);if(!s)return;const dd=debt(s),ps=s.pays||[];
-  modal(`<h1>${esc(s.name)}</h1>
-  <p class="sm" style="margin:0 0 10px">${esc(s.customer)} · ${esc(s.date)}${s.pay?' · '+esc(s.pay):''}<br>${money(s.price)} x ${s.qty} = ${money(tot(s))} · ganancia ${money(gain(s))}<br>Pagado ${money(paidOf(s))}${dd>0?` · <span class="ac">Debe ${money(dd)}</span>`:''}</p>
-  ${ps.length?`<div class="sm" style="margin-bottom:12px">Pagos: ${ps.map(p=>esc(p.d)+' '+money(p.a)).join(' · ')}</div>`:''}
-  <div class="two">${dd>0?`<button class="btn" data-ab="${esc(id)}">Registrar abono</button>`:''}<button class="btn g" data-ed="${esc(id)}">Editar</button></div>
-  <div class="two" style="margin-top:10px"><button class="btn d" data-ds="${esc(id)}">Eliminar y devolver stock</button><button class="btn g" data-x="1">Cerrar</button></div>`);
-}
-function fAbono(id){
-  const s=SL(id);
-  modal(`<h1>Abono · ${esc(s.customer)}</h1><p class="sm" style="margin:0 0 10px">${esc(s.name)} · debe ${money(debt(s))}</p>
-  <label>Monto ($)</label><input id="aa" type="number" inputmode="decimal" value="${debt(s)}">
-  <label>Fecha</label><input id="ad" type="date" value="${today()}">
-  <div class="two"><button class="btn" data-as="${esc(id)}">Guardar abono</button><button class="btn g" data-v="${esc(id)}">Volver</button></div>`);
-}
-function fSaleEdit(id){
-  const s=SL(id);
-  modal(`<h1>Editar venta</h1><p class="sm" style="margin:0 0 10px">${esc(s.name)}</p>
-  <label>Cliente</label><input id="ec" value="${esc(s.customer)}">
-  <div class="two"><div><label>Precio ($)</label><input id="ep" type="number" inputmode="decimal" value="${esc(s.price)}"></div><div><label>Cantidad</label><input id="eq" type="number" inputmode="numeric" value="${esc(s.qty)}"></div></div>
-  <div class="two"><div><label>Fecha</label><input id="ed" type="date" value="${esc(s.date)}"></div><div><label>Método de pago</label>${sel('em',s.pay&&!PAYS.includes(s.pay)?[s.pay,...PAYS]:PAYS,s.pay||PAYS[0])}</div></div>
-  <div class="two"><button class="btn" data-es="${esc(id)}">Guardar cambios</button><button class="btn g" data-v="${esc(id)}">Volver</button></div>`);
-}
-function resize(f){return new Promise(r=>{const i=new Image();i.onload=()=>{const m=480,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};i.src=URL.createObjectURL(f)})}
-document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
-document.addEventListener('change',async e=>{if(e.target.id==='pf'&&e.target.files[0]){photo=await resize(e.target.files[0]);$('#pv').innerHTML=img(photo)}});
+function fSale(id){const w=W(id);
+ modal(`<h2>Vender · ${esc(w.name)}</h2><label>Cliente</label><input id="sc" list="cl" placeholder="Nombre"><datalist id="cl">${[...new Set(S.sales.map(s=>s.customer))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+ <div class="two" style="margin-top:0"><div><label>Precio ($)</label><input id="sp" type="number" inputmode="decimal" value="${esc(w.price)}"></div><div><label>Cantidad</label><input id="sq" type="number" inputmode="numeric" value="1"></div></div>
+ <label>Fecha</label><input id="sd" type="date" value="${today()}"><div class="two"><button class="btn" data-ss="${esc(id)}">Registrar venta</button><button class="btn g" data-x="1">Cancelar</button></div>`)}
+const resize=f=>new Promise(r=>{const i=new Image();i.onload=()=>{const m=480,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};i.src=URL.createObjectURL(f)});
+
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;S.idx=0;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+document.addEventListener('change',async e=>{if(e.target.id==='pf'&&e.target.files[0]){photo=await resize(e.target.files[0]);$('#pv').innerHTML=img(photo,48)}});
+let raf=0;
+document.addEventListener('scroll',e=>{const c=e.target;if(!c||c.id!=='car')return;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const mid=c.scrollLeft+c.clientWidth/2;let best=0,bd=1e9;[...c.children].forEach((s,i)=>{const d=Math.abs(s.offsetLeft+s.offsetWidth/2-mid);if(d<bd){bd=d;best=i}});
+ if(best!==S.idx){S.idx=best;[...c.children].forEach((s,i)=>s.classList.toggle('on',i===best));const d=$('#dots'),n=list().length;if(d){if(d.classList.contains('cnt'))d.textContent=Math.min(best+1,n)+' / '+n;else[...d.children].forEach((x,i)=>x.classList.toggle('on',i===best))}}})},true);
+$('#sbtn').onclick=()=>{S.search=!S.search;if(!S.search)S.q='';render();$('#q')?.focus()};
+$('#abtn').onclick=()=>fWatch();
+$('#obtn').onclick=()=>A.signOut(auth);
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-t],[data-e],[data-add],[data-x],[data-sw],[data-sell],[data-dw],[data-ss],[data-s],[data-img],[data-ab],[data-as],[data-ed],[data-es],[data-ds],[data-v],[data-cat],[data-cb],[data-exit],[data-px],[data-pn],[data-forgot],[data-fx],[data-sc],[data-cc],[data-bd]');
-  if(e.target.id==='m'){if(store)close();return}if(!t)return;const d=t.dataset;
-  if(d.t){if(d.t==='cat')enterClient();else{S.tab=d.t;render()}}
-  else if(d.cat)fCat(d.cat);
-  else if(d.cb!==undefined){S.cb=d.cb;render()}
-  else if(d.exit)fPin();
-  else if(d.px){const pin=CF().pin;if(!pin||$('#xp').value.trim()===String(pin)){close();setCM(false)}else{$('#perr').textContent='PIN incorrecto.';$('#xp').value=''}}
-  else if(d.forgot)fForgot();
-  else if(d.fx){
-    let ok=true;
-    try{if(window.firebase&&firebase.apps.length&&firebase.auth().currentUser){const h=await sha('relojes:'+$('#xc').value.trim());ok=firebase.auth().currentUser.email===h.slice(0,24)+'@relojes.app'}}catch(e){ok=false}
-    if(ok){close();setCM(false)}else $('#perr').textContent='Código incorrecto.';
-  }
-  else if(d.pn){const p=$('#np').value.trim();if(!/^\d{4}$/.test(p)){$('#perr').textContent='Escribe 4 números.';return}await save('config','main',Object.assign({},CF(),{pin:p}));close();setCM(true)}
-  else if(d.bd)$('#busy').style.display='none';
-  else if(d.cc){
-    const oc=$('#oc').value.trim(),nc=$('#nc').value.trim(),er=$('#ccerr');
-    if(!oc){er.textContent='Escribe tu código actual.';return}
-    if(!/^\d{4}$/.test(nc)){er.textContent='El código nuevo debe tener 4 números.';return}
-    if(oc===nc){er.textContent='El código nuevo debe ser distinto.';return}
-    er.textContent='';busy('<div class="card"><p>Cambiando tu código…</p><p class="sm">No cierres ni recargues la página.</p></div>');CHG=true;
-    try{await changeCode(oc,nc);CHG=false;await new Promise(r=>setTimeout(r,900));busy('<div class="card"><p class="ok">Listo ✔</p><p class="sm">Tu código nuevo ya está activo. Úsalo en tus otros dispositivos.</p><button class="btn" data-bd="1">Aceptar</button></div>')}
-    catch(e){CHG=false;busy('<div class="card"><p class="bad">No se pudo cambiar</p><p class="sm">'+esc(e.message)+'</p><button class="btn" data-bd="1">Aceptar</button></div>')}
-  }
-  else if(d.sc){
-    const p=$('#cp').value.trim();if(p&&!/^\d{4}$/.test(p)){$('#cerr').textContent='El PIN debe tener 4 números.';return}
-    await save('config','main',Object.assign({},CF(),{biz:$('#cn').value.trim(),wa:$('#cw').value.replace(/\D/g,''),pin:p||CF().pin||''}));
-    $('#cerr').className='ok sm';$('#cerr').textContent='Guardado.';
-  }
-  else if(d.add)fWatch();
-  else if(d.e)fWatch(d.e);
-  else if(d.x)close();
-  else if(d.img){
-    const q=($('#fb').value+' '+$('#fn').value).trim();
-    if(!q){$('#fn').focus();return}
-    window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q+' watch'),'_blank','noopener');
-  }
-  else if(d.sell)fSale(d.sell);
-  else if(d.sw!==undefined){
-    const o={name:$('#fn').value.trim(),brand:$('#fb').value.trim(),cost:+$('#fc').value||0,price:+$('#fp').value||0,qty:+$('#fq').value||0,notes:$('#fo').value.trim(),photo,
-      cond:$('#fe').value,bought:$('#fd').value,supplier:$('#fv').value.trim(),serial:$('#fs').value.trim()};
-    if(!o.name){$('#fn').focus();return}
-    SPECS.forEach(([k])=>{o[k]=$('#sp_'+k).value.trim()});
-    await save('watches',d.sw||uid(),o);close();
-  }else if(d.dw){if(!t.dataset.c){t.dataset.c=1;t.textContent='¿Seguro? Toca otra vez';return}await store.del('watches',d.dw);close()}
-  else if(d.ss){
-    const w=W(d.ss),q=Math.max(1,+$('#sq').value||1),p=+$('#sp').value||0,total=p*q,pv=$('#sg').value.trim(),dt=$('#sd').value||today();
-    const paid=pv===''?total:Math.min(total,Math.max(0,+pv||0));
-    await save('sales',uid(),{watchId:w.id,name:w.name,customer:$('#sc').value.trim()||'Sin nombre',price:p,cost:+w.cost||0,qty:q,date:dt,pay:$('#sm').value,paid,pays:paid>0?[{d:dt,a:paid}]:[]});
-    await save('watches',w.id,Object.assign({},W(w.id)||w,{qty:Math.max(0,(+w.qty||0)-q)}));close();S.tab='ventas';render();
-  }
-  else if(d.s)fSaleView(d.s);
-  else if(d.v)fSaleView(d.v);
-  else if(d.ab)fAbono(d.ab);
-  else if(d.as){
-    const s=SL(d.as),a=Math.min(debt(s),+$('#aa').value||0),dt=$('#ad').value||today();
-    if(a<=0){$('#aa').focus();return}
-    await save('sales',s.id,Object.assign({},s,{paid:paidOf(s)+a,pays:[...(s.pays||[]),{d:dt,a}]}));close();
-  }
-  else if(d.ed)fSaleEdit(d.ed);
-  else if(d.es){
-    const s=SL(d.es),q=Math.max(1,+$('#eq').value||1),p=+$('#ep').value||0,newTotal=p*q,wasFull=paidOf(s)>=tot(s);
-    const paid=wasFull?newTotal:Math.min(paidOf(s),newTotal);
-    await save('sales',s.id,Object.assign({},s,{customer:$('#ec').value.trim()||'Sin nombre',price:p,qty:q,date:$('#ed').value||s.date,pay:$('#em').value,paid}));
-    const w=W(s.watchId);if(w&&q!==(+s.qty||0))await save('watches',w.id,Object.assign({},w,{qty:Math.max(0,(+w.qty||0)-(q-(+s.qty||0)))}));
-    close();
-  }
-  else if(d.ds){
-    if(!t.dataset.c){t.dataset.c=1;t.textContent='¿Seguro? Toca otra vez';return}
-    const s=SL(d.ds),w=s&&W(s.watchId);if(!s)return;
-    await store.del('sales',s.id);if(w)await save('watches',w.id,Object.assign({},w,{qty:(+w.qty||0)+(+s.qty||0)}));close();
-  }
+ if(e.target.id==='m'){close();return}
+ const t=e.target.closest('[data-t],[data-e],[data-add],[data-x],[data-sw],[data-sell],[data-dw],[data-ss],[data-s],[data-ds]');if(!t)return;const d=t.dataset;
+ if(d.t){S.tab=d.t;S.q='';S.search=false;render();scrollTo(0,0)}
+ else if(d.add!==undefined)fWatch();
+ else if(d.e)fWatch(d.e);
+ else if(d.x!==undefined)close();
+ else if(d.sell)fSale(d.sell);
+ else if(d.sw!==undefined){const o={name:$('#fn').value.trim(),brand:$('#fb').value.trim(),cost:+$('#fc').value||0,price:+$('#fp').value||0,qty:+$('#fq').value||0,notes:$('#fo').value.trim(),photo};
+  if(!o.name){$('#fn').focus();return}await save('watches',d.sw||uid(),o);close();toast('Reloj guardado')}
+ else if(d.dw){if(!t.dataset.c){t.dataset.c=1;t.textContent='¿Seguro? Toca otra vez';return}await del('watches',d.dw);close()}
+ else if(d.ss){const w=W(d.ss),q=Math.max(1,+$('#sq').value||1);
+  await save('sales',uid(),{watchId:w.id,name:w.name,customer:$('#sc').value.trim()||'Sin nombre',price:+$('#sp').value||0,cost:+w.cost||0,qty:q,date:$('#sd').value||today()});
+  await save('watches',w.id,Object.assign({},w,{qty:Math.max(0,(+w.qty||0)-q)}));close();S.tab='ventas';render();toast('Venta registrada')}
+ else if(d.s){const s=S.sales.find(z=>z.id===d.s);modal(`<h2>${esc(s.name)}</h2><p class="sm">${esc(s.customer)} · ${esc(s.date)}<br>${money(s.price)} x ${s.qty} · ganancia ${money((s.price-s.cost)*s.qty)}</p><div class="two"><button class="btn d" data-ds="${esc(s.id)}">Eliminar y devolver stock</button><button class="btn g" data-x="1">Cerrar</button></div>`)}
+ else if(d.ds){const s=S.sales.find(z=>z.id===d.ds),w=s&&W(s.watchId);await del('sales',s.id);if(w)await save('watches',w.id,Object.assign({},w,{qty:(+w.qty||0)+s.qty}));close()}
 });
-init();
+
+/* ---- acceso y datos ---- */
+const showLogin=m=>{$('#app').hidden=true;$('#login').hidden=false;$('#lmsg').textContent=m||'';$('#lb').disabled=false};
+async function detectBase(u){for(const b of ['','data/users/'+u+'/app/','app/main/','users/'+u+'/'])for(const k of ['watches','sales']){try{const s=await F.getDocs(F.query(F.collection(db,b+k),F.limit(1)));if(!s.empty)return b}catch(e){}}return ''}
+async function onUser(u){
+ unsubs.forEach(f=>f());unsubs=[];
+ if(!u){showLogin();return}
+ if(String(u.email||'').toLowerCase()!==ADMIN_EMAIL.toLowerCase()){await A.signOut(auth);showLogin('Esta cuenta no tiene acceso.');return}
+ $('#login').hidden=true;$('#app').hidden=false;base=await detectBase(u.uid);
+ ['watches','sales'].forEach(k=>unsubs.push(F.onSnapshot(F.collection(db,base+k),sn=>{S[k]=sn.docs.map(d=>({...d.data(),id:d.id}));render(true)},()=>toast('Error de conexión'))));
+ render();
+}
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#lb').disabled=true;$('#lmsg').textContent='';
+ try{await A.signInWithEmailAndPassword(auth,ADMIN_EMAIL,$('#lp').value)}catch(err){$('#lmsg').textContent='Código incorrecto.';$('#lp').value='';$('#lb').disabled=false}};
+(async()=>{try{
+ const [ap,au,fs]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
+ A=au;F=fs;const app=ap.initializeApp(firebaseConfig);auth=A.getAuth(app);db=F.getFirestore(app);
+ try{await A.setPersistence(auth,A.browserLocalPersistence)}catch(e){}
+ A.onAuthStateChanged(auth,onUser);
+}catch(e){showLogin('No se pudo conectar. Revisa tu internet y recarga.')}})();
 </script></body></html>
